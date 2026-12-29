@@ -5,17 +5,17 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>筋トレトラッカー</title>
   <link rel="manifest" href="./manifest.json">
-  <meta name="theme-color" content="#2563eb" id="themeColorMeta">
+  <meta name="theme-color" content="#f4f3ef" id="themeColorMeta">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="筋トレ">
-  <link rel="stylesheet" href="./styles.css?v=20261230d">
+  <link rel="stylesheet" href="./styles.css?v=20261230e">
 </head>
 <body>
   <div class="container">
     <header>
       <h1>筋トレトラッカー</h1>
-      <button type="button" class="btn" id="themeToggle">🌙 ダーク</button>
+      <button type="button" class="btn" id="themeToggle">暗くする</button>
     </header>
 
     <nav class="nav-tabs">
@@ -24,45 +24,39 @@
       <button type="button" class="nav-tab" data-tab="calendar">カレンダー</button>
     </nav>
 
-    <!-- ホーム：連続日数・1日1回チェックイン・今日の曜日メニュー・やること一覧 -->
+    <!-- ホーム：連続日数・1日1回チェックイン・曜日の記録 -->
     <section class="panel active" id="panel-home">
-      <div class="card streak-banner">
+      <div class="block streak-line">
         <div>
-          <div class="muted">連続ログイン日数</div>
-          <div class="streak-num"><span id="streakCount">0</span> 日</div>
+          <div class="meta">連続ログイン</div>
+          <div class="streak-val"><span id="streakCount">0</span>日</div>
         </div>
-        <span class="badge" id="todayDateBadge"></span>
+        <span class="meta" id="todayDateBadge"></span>
       </div>
 
-      <div class="card" id="checkinCard">
-        <div class="row" style="justify-content:space-between; margin-bottom:8px;">
+      <div class="block" id="checkinCard">
+        <div class="block-head">
           <h2>チェックイン</h2>
-          <span class="badge" id="checkinStatus">未チェックイン</span>
+          <span class="meta" id="checkinStatus">未実施</span>
         </div>
         <div class="row">
-          <button type="button" class="btn btn-ok" id="checkinBtn">チェックイン</button>
-          <input type="text" id="checkinMemo" class="grow" placeholder="体調・メモ（任意）">
+          <button type="button" class="btn btn-dark" id="checkinBtn">チェックイン</button>
+          <input type="text" id="checkinMemo" class="grow" placeholder="メモ（任意）">
         </div>
       </div>
 
-      <div class="card">
-        <div class="row" style="justify-content:space-between; margin-bottom:6px;">
-          <h2 style="margin:0;"><span id="todayWeekdayLabel"></span>曜日の記録（自動表示）</h2>
-          <button type="button" class="btn" id="applyWeekdayToTodayBtn">今日の記録に反映</button>
+      <div class="block">
+        <div class="block-head">
+          <h2><span id="todayWeekdayLabel"></span>曜日の記録</h2>
+          <span class="meta" id="weekdayProgress">0 / 0</span>
         </div>
         <div id="todayWeekdaySummary"></div>
       </div>
 
-      <div class="card">
-        <div class="row" style="justify-content:space-between; margin-bottom:6px;">
-          <h2 style="margin:0;">やること一覧</h2>
-          <span class="badge" id="todoProgressBadge">0 / 0 完了</span>
+      <div class="block">
+        <div class="block-head">
+          <h2>バックアップ</h2>
         </div>
-        <div id="todoSummary"></div>
-      </div>
-
-      <div class="card">
-        <h2>バックアップ</h2>
         <div class="row">
           <button type="button" class="btn" id="exportBtn">JSON書き出し</button>
           <button type="button" class="btn" id="importBtn">JSON読み込み</button>
@@ -73,78 +67,84 @@
 
     <!-- 記録：日別記録＋曜日ごとの保存 -->
     <section class="panel" id="panel-record">
-      <div class="card">
-        <h2>筋トレを記録</h2>
-        <p class="muted" style="margin-top:0;">回数・セット・秒数は 0 または空欄（null）のままでも保存できます。</p>
+      <div class="block">
+        <div class="block-head">
+          <h2>筋トレを記録</h2>
+        </div>
+        <p class="meta" style="margin:0 0 8px;">回数・セット・秒数は 0 または空欄でも保存できます。</p>
         <form id="logForm">
           <div class="row" style="margin-bottom:8px;">
             <input type="date" id="recordDate">
             <select id="exerciseSelect" class="grow"></select>
           </div>
           <div class="row" style="margin-bottom:8px;">
-            <input type="number" id="repsInput" class="num-input" min="0" placeholder="未入力">
-            <span class="muted">回</span>
-            <input type="number" id="setsInput" class="num-input" min="0" placeholder="未入力">
-            <span class="muted">セット</span>
-            <input type="number" id="secondsInput" class="num-input" min="0" placeholder="未入力">
-            <span class="muted">秒</span>
+            <input type="number" id="repsInput" class="num-input" min="0" placeholder="回数">
+            <span class="meta">回</span>
+            <input type="number" id="setsInput" class="num-input" min="0" placeholder="セット">
+            <span class="meta">セット</span>
+            <input type="number" id="secondsInput" class="num-input" min="0" placeholder="秒">
+            <span class="meta">秒</span>
           </div>
           <div class="row" style="margin-bottom:10px;">
-            <input type="text" id="noteInput" class="grow" placeholder="重量・メモ（任意）">
-            <button type="submit" class="btn btn-primary">保存</button>
+            <input type="text" id="noteInput" class="grow" placeholder="メモ（任意）">
+            <button type="submit" class="btn btn-dark">保存</button>
           </div>
         </form>
 
         <div class="row">
-          <input type="text" id="newExerciseInput" class="grow" placeholder="新しい筋トレ種目を追加...">
-          <button type="button" class="btn" id="addExerciseBtn">種目追加</button>
+          <input type="text" id="newExerciseInput" class="grow" placeholder="種目を追加">
+          <button type="button" class="btn" id="addExerciseBtn">追加</button>
         </div>
       </div>
 
-      <div class="card">
-        <div class="row" style="justify-content:space-between; margin-bottom:8px;">
-          <h2 style="margin:0;">曜日ごとの記録を保存</h2>
+      <div class="block">
+        <div class="block-head">
+          <h2>曜日ごとの記録</h2>
           <select id="weekdaySelect">
-            <option value="1">月曜日</option>
-            <option value="2">火曜日</option>
-            <option value="3">水曜日</option>
-            <option value="4">木曜日</option>
-            <option value="5">金曜日</option>
-            <option value="6">土曜日</option>
-            <option value="0">日曜日</option>
+            <option value="1">月曜</option>
+            <option value="2">火曜</option>
+            <option value="3">水曜</option>
+            <option value="4">木曜</option>
+            <option value="5">金曜</option>
+            <option value="6">土曜</option>
+            <option value="0">日曜</option>
           </select>
         </div>
         <div class="row" style="margin-bottom:8px;">
-          <button type="button" class="btn" id="saveWeekdayFromDateBtn">選択日の記録をこの曜日に保存</button>
-          <button type="button" class="btn btn-primary" id="addWeekdayItemBtn">フォーム内容を追加</button>
+          <button type="button" class="btn" id="saveWeekdayFromDateBtn">選択日から上書き</button>
+          <button type="button" class="btn btn-dark" id="addWeekdayItemBtn">フォーム内容を追加</button>
         </div>
-        <ul class="log-list" id="weekdayLogs"></ul>
+        <ul class="item-list" id="weekdayLogs"></ul>
       </div>
 
-      <div class="card">
-        <h2>選択日の記録一覧</h2>
-        <ul class="log-list" id="recordLogs"></ul>
+      <div class="block">
+        <div class="block-head">
+          <h2>選択日の記録</h2>
+        </div>
+        <ul class="item-list" id="recordLogs"></ul>
       </div>
     </section>
 
-    <!-- カレンダー：チェックイン＆記録の振り返り -->
+    <!-- カレンダー -->
     <section class="panel" id="panel-calendar">
-      <div class="card">
-        <div class="cal-header">
-          <button type="button" class="btn" id="prevMonthBtn">◀</button>
-          <h2 id="calTitle" style="margin:0;"></h2>
-          <button type="button" class="btn" id="nextMonthBtn">▶</button>
+      <div class="block">
+        <div class="cal-head">
+          <button type="button" class="btn" id="prevMonthBtn">前月</button>
+          <h2 id="calTitle"></h2>
+          <button type="button" class="btn" id="nextMonthBtn">次月</button>
         </div>
         <div class="cal-grid" id="calGrid"></div>
       </div>
 
-      <div class="card">
-        <h2 id="selectedDayTitle"></h2>
+      <div class="block">
+        <div class="block-head">
+          <h2 id="selectedDayTitle"></h2>
+        </div>
         <div id="selectedDayDetail"></div>
       </div>
     </section>
   </div>
 
-  <script type="module" src="./app.js?v=20261230d"></script>
+  <script type="module" src="./app.js?v=20261230e"></script>
 </body>
 </html>

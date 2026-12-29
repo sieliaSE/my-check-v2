@@ -32,10 +32,8 @@ const el = {
   checkinBtn: document.getElementById('checkinBtn'),
   checkinMemo: document.getElementById('checkinMemo'),
   todayWeekdayLabel: document.getElementById('todayWeekdayLabel'),
-  applyWeekdayToTodayBtn: document.getElementById('applyWeekdayToTodayBtn'),
+  weekdayProgress: document.getElementById('weekdayProgress'),
   todayWeekdaySummary: document.getElementById('todayWeekdaySummary'),
-  todoProgressBadge: document.getElementById('todoProgressBadge'),
-  todoSummary: document.getElementById('todoSummary'),
   recordDate: document.getElementById('recordDate'),
   exerciseSelect: document.getElementById('exerciseSelect'),
   newExerciseInput: document.getElementById('newExerciseInput'),
@@ -62,7 +60,7 @@ const el = {
 };
 
 function formatMetricLabel(value, unit) {
-  return value === null || value === undefined ? '未入力(null)' : `${value}${unit}`;
+  return value === null || value === undefined ? '-' : `${value}${unit}`;
 }
 
 function formatEntrySummary(entry) {
@@ -72,23 +70,23 @@ function formatEntrySummary(entry) {
     formatMetricLabel(entry.seconds, '秒')
   ];
   if (entry.note) parts.push(escapeHtml(entry.note));
-  return parts.join(' ／ ');
+  return parts.join(' / ');
 }
 
-function cloneEntryForToday(rawEntry) {
+function cloneEntry(rawEntry, done = false) {
   const item = normalizeLogEntry(rawEntry);
   return {
     ...item,
     id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-    done: false
+    done
   };
 }
 
 function applyTheme() {
   document.documentElement.setAttribute('data-theme', state.theme);
-  el.themeToggle.textContent = state.theme === 'dark' ? '☀️ ライト' : '🌙 ダーク';
+  el.themeToggle.textContent = state.theme === 'dark' ? '明るくする' : '暗くする';
   const meta = document.getElementById('themeColorMeta');
-  if (meta) meta.content = state.theme === 'dark' ? '#0f172a' : '#2563eb';
+  if (meta) meta.content = state.theme === 'dark' ? '#141413' : '#f4f3ef';
 }
 
 function switchTab(tab) {
@@ -112,9 +110,19 @@ function renderExerciseSelect() {
   if (state.exercises.includes(prev)) el.exerciseSelect.value = prev;
 }
 
-function toggleDone(dateKey, entryId) {
+function toggleDateLogDone(dateKey, entryId) {
   const list = state.logs[dateKey] || [];
   state.logs[dateKey] = list.map(raw => {
+    const item = normalizeLogEntry(raw);
+    return item.id === entryId ? { ...item, done: !item.done } : item;
+  });
+  saveState(state);
+  renderAll();
+}
+
+function toggleWeekdayDone(weekday, entryId) {
+  const list = state.weekdayPlans?.[weekday] || [];
+  state.weekdayPlans[weekday] = list.map(raw => {
     const item = normalizeLogEntry(raw);
     return item.id === entryId ? { ...item, done: !item.done } : item;
   });
@@ -126,25 +134,25 @@ function renderLogsInto(targetEl, dateKey, { allowDelete = true } = {}) {
   const list = (state.logs[dateKey] || []).map(normalizeLogEntry);
   targetEl.innerHTML = '';
   if (list.length === 0) {
-    targetEl.innerHTML = '<li class="muted">項目はありません</li>';
+    targetEl.innerHTML = '<li class="item-row"><span class="meta">記録なし</span></li>';
     return;
   }
 
   list.forEach(entry => {
     const li = document.createElement('li');
-    li.className = `log-item ${entry.done ? 'done' : ''}`;
+    li.className = `item-row ${entry.done ? 'done' : ''}`;
     li.innerHTML = `
-      <div class="log-left">
+      <div class="item-left">
         <button type="button" class="btn-x ${entry.done ? 'is-done' : ''}" title="完了切替">✕</button>
         <div>
-          <div class="log-main">${escapeHtml(entry.name)} ${entry.done ? '<span class="badge badge-ok">完了</span>' : ''}</div>
-          <div class="log-sub">${formatEntrySummary(entry)}</div>
+          <div class="item-title">${escapeHtml(entry.name)}</div>
+          <div class="item-sub">${formatEntrySummary(entry)}</div>
         </div>
       </div>
       ${allowDelete ? '<button type="button" class="btn btn-danger">削除</button>' : ''}
     `;
 
-    li.querySelector('.btn-x').addEventListener('click', () => toggleDone(dateKey, entry.id));
+    li.querySelector('.btn-x').addEventListener('click', () => toggleDateLogDone(dateKey, entry.id));
 
     if (allowDelete) {
       li.querySelector('.btn-danger').addEventListener('click', () => {
@@ -164,118 +172,67 @@ function renderWeekdayLogs() {
   el.weekdayLogs.innerHTML = '';
 
   if (list.length === 0) {
-    el.weekdayLogs.innerHTML = '<li class="muted">この曜日の保存内容はありません</li>';
+    el.weekdayLogs.innerHTML = '<li class="item-row"><span class="meta">この曜日の記録なし</span></li>';
     return;
   }
 
   list.forEach(entry => {
     const li = document.createElement('li');
-    li.className = 'log-item';
+    li.className = `item-row ${entry.done ? 'done' : ''}`;
     li.innerHTML = `
-      <div>
-        <div class="log-main">${escapeHtml(entry.name)}</div>
-        <div class="log-sub">${formatEntrySummary(entry)}</div>
+      <div class="item-left">
+        <button type="button" class="btn-x ${entry.done ? 'is-done' : ''}" title="完了切替">✕</button>
+        <div>
+          <div class="item-title">${escapeHtml(entry.name)}</div>
+          <div class="item-sub">${formatEntrySummary(entry)}</div>
+        </div>
       </div>
       <button type="button" class="btn btn-danger">削除</button>
     `;
+    li.querySelector('.btn-x').addEventListener('click', () => toggleWeekdayDone(weekday, entry.id));
     li.querySelector('.btn-danger').addEventListener('click', () => {
       state.weekdayPlans[weekday] = (state.weekdayPlans[weekday] || []).filter(x => x.id !== entry.id);
       saveState(state);
-      renderWeekdayLogs();
-      renderHome();
+      renderAll();
     });
     el.weekdayLogs.appendChild(li);
   });
 }
 
-function getHomeTodoItems(todayKey, yesterdayKey, todayWeekday) {
-  const todayLogs = (state.logs[todayKey] || []).map(normalizeLogEntry);
-  if (todayLogs.length > 0) {
-    return { sourceKey: todayKey, items: todayLogs };
-  }
-  const weekdayPlan = (state.weekdayPlans?.[todayWeekday] || []).map(normalizeLogEntry);
-  if (weekdayPlan.length > 0) {
-    return { sourceKey: `weekday-${todayWeekday}`, items: weekdayPlan };
-  }
-  const yesterdayLogs = (state.logs[yesterdayKey] || []).map(normalizeLogEntry);
-  return { sourceKey: yesterdayKey, items: yesterdayLogs };
-}
-
 function renderHome() {
   const todayKey = getDateKey(0);
-  const yesterdayKey = getDateKey(-1);
   const todayWeekday = getWeekdayIndex(0);
 
-  el.todayDateBadge.textContent = `${todayKey}（${getWeekdayLabel(todayWeekday)}）`;
+  el.todayDateBadge.textContent = `${todayKey} (${getWeekdayLabel(todayWeekday)})`;
   el.streakCount.textContent = String(calculateStreak(state.checkIns));
 
-  const todayCheck = state.checkIns[todayKey];
-  if (todayCheck) {
-    el.checkinCard.style.display = 'none';
-  } else {
-    el.checkinCard.style.display = '';
-    el.checkinStatus.textContent = '未チェックイン';
-    el.checkinStatus.className = 'badge';
-  }
+  el.checkinCard.style.display = state.checkIns[todayKey] ? 'none' : '';
 
-  // 今日の曜日に保存されている過去の記録を自動表示
-  el.todayWeekdayLabel.textContent = getWeekdayLabel(todayWeekday);
   const weekdayPlan = (state.weekdayPlans?.[todayWeekday] || []).map(normalizeLogEntry);
+  el.todayWeekdayLabel.textContent = getWeekdayLabel(todayWeekday);
+  const doneCount = weekdayPlan.filter(x => x.done).length;
+  el.weekdayProgress.textContent = `${doneCount} / ${weekdayPlan.length}`;
+
   if (weekdayPlan.length === 0) {
-    el.todayWeekdaySummary.innerHTML = '<p class="muted">この曜日の保存記録はまだありません。「記録」タブから曜日ごとに保存できます。</p>';
-    el.applyWeekdayToTodayBtn.disabled = true;
-  } else {
-    el.applyWeekdayToTodayBtn.disabled = false;
-    el.todayWeekdaySummary.innerHTML = `
-      <ul class="log-list">
-        ${weekdayPlan.map(x => `
-          <li class="log-item">
-            <div>
-              <div class="log-main">${escapeHtml(x.name)}</div>
-              <div class="log-sub">${formatEntrySummary(x)}</div>
-            </div>
-          </li>
-        `).join('')}
-      </ul>
-    `;
-  }
-
-  // やること一覧
-  const { sourceKey, items } = getHomeTodoItems(todayKey, yesterdayKey, todayWeekday);
-  const doneCount = items.filter(x => x.done).length;
-  el.todoProgressBadge.textContent = `${doneCount} / ${items.length} 完了`;
-
-  if (items.length === 0) {
-    el.todoSummary.innerHTML = '<p class="muted">やること一覧はまだありません。「記録」タブから追加してください。</p>';
+    el.todayWeekdaySummary.innerHTML = '<p class="meta" style="margin:0;">この曜日の記録はまだない。記録タブから追加できる。</p>';
     return;
   }
 
-  el.todoSummary.innerHTML = '<ul class="log-list" id="homeTodoList"></ul>';
-  const ul = document.getElementById('homeTodoList');
-  items.forEach(entry => {
+  el.todayWeekdaySummary.innerHTML = '<ul class="item-list" id="homeWeekdayList"></ul>';
+  const ul = document.getElementById('homeWeekdayList');
+  weekdayPlan.forEach(entry => {
     const li = document.createElement('li');
-    li.className = `log-item ${entry.done ? 'done' : ''}`;
+    li.className = `item-row ${entry.done ? 'done' : ''}`;
     li.innerHTML = `
-      <div class="log-left">
+      <div class="item-left">
         <button type="button" class="btn-x ${entry.done ? 'is-done' : ''}" title="完了切替">✕</button>
         <div>
-          <div class="log-main">${escapeHtml(entry.name)} ${entry.done ? '<span class="badge badge-ok">完了</span>' : ''}</div>
-          <div class="log-sub">${formatEntrySummary(entry)}</div>
+          <div class="item-title">${escapeHtml(entry.name)}</div>
+          <div class="item-sub">${formatEntrySummary(entry)}</div>
         </div>
       </div>
     `;
-    li.querySelector('.btn-x').addEventListener('click', () => {
-      if (sourceKey !== todayKey) {
-        state.logs[todayKey] = items.map(item => ({
-          ...cloneEntryForToday(item),
-          done: item.id === entry.id
-        }));
-        saveState(state);
-        renderAll();
-        return;
-      }
-      toggleDone(todayKey, entry.id);
-    });
+    li.querySelector('.btn-x').addEventListener('click', () => toggleWeekdayDone(todayWeekday, entry.id));
     ul.appendChild(li);
   });
 }
@@ -288,11 +245,10 @@ function renderRecord() {
 }
 
 function renderCalendar() {
-  el.calTitle.textContent = `${calYear}年 ${calMonth + 1}月`;
+  el.calTitle.textContent = `${calYear}年${calMonth + 1}月`;
   el.calGrid.innerHTML = '';
 
-  const dows = ['日', '月', '火', '水', '木', '金', '土'];
-  dows.forEach(d => {
+  ['日', '月', '火', '水', '木', '金', '土'].forEach(d => {
     const div = document.createElement('div');
     div.className = 'cal-dow';
     div.textContent = d;
@@ -323,7 +279,7 @@ function renderCalendar() {
 
     btn.innerHTML = `
       <span>${day}</span>
-      <span class="cal-dots">${logs.length > 0 ? '<span class="dot"></span>' : ''}</span>
+      <span class="cal-mark">${logs.length > 0 ? `${logs.length}件` : ''}</span>
     `;
     btn.addEventListener('click', () => {
       selectedDateKey = key;
@@ -332,14 +288,13 @@ function renderCalendar() {
     el.calGrid.appendChild(btn);
   }
 
-  el.selectedDayTitle.textContent = `${selectedDateKey} の記録`;
+  el.selectedDayTitle.textContent = `${selectedDateKey}`;
   const check = state.checkIns[selectedDateKey];
   el.selectedDayDetail.innerHTML = `
-    <p class="muted">
-      チェックイン: ${check ? '済み' : 'なし'}
-      ${check?.memo ? `（メモ: ${escapeHtml(check.memo)}）` : ''}
+    <p class="meta" style="margin:0 0 6px;">
+      チェックイン: ${check ? '済' : 'なし'}${check?.memo ? ` / ${escapeHtml(check.memo)}` : ''}
     </p>
-    <ul class="log-list" id="calDayLogs"></ul>
+    <ul class="item-list" id="calDayLogs"></ul>
   `;
   renderLogsInto(document.getElementById('calDayLogs'), selectedDateKey, { allowDelete: false });
 }
@@ -375,18 +330,6 @@ el.checkinBtn.addEventListener('click', () => {
     checkedAt: new Date().toISOString(),
     memo: el.checkinMemo.value.trim()
   };
-  saveState(state);
-  renderAll();
-});
-
-el.applyWeekdayToTodayBtn.addEventListener('click', () => {
-  const todayKey = getDateKey(0);
-  const weekday = getWeekdayIndex(0);
-  const plan = state.weekdayPlans?.[weekday] || [];
-  if (plan.length === 0) return;
-
-  const existing = state.logs[todayKey] || [];
-  state.logs[todayKey] = [...existing, ...plan.map(cloneEntryForToday)];
   saveState(state);
   renderAll();
 });
@@ -436,14 +379,13 @@ el.saveWeekdayFromDateBtn.addEventListener('click', () => {
   const weekday = Number(el.weekdaySelect.value);
   const source = state.logs[dateKey] || [];
   if (source.length === 0) {
-    alert('選択日の記録がありません。');
+    alert('選択日の記録がない。');
     return;
   }
   if (!state.weekdayPlans) state.weekdayPlans = createEmptyWeekdayPlans();
-  state.weekdayPlans[weekday] = source.map(cloneEntryForToday);
+  state.weekdayPlans[weekday] = source.map(x => cloneEntry(x, false));
   saveState(state);
   renderAll();
-  alert(`${getWeekdayLabel(weekday)}曜日に保存しました。`);
 });
 
 el.logForm.addEventListener('submit', (e) => {
@@ -495,7 +437,7 @@ el.importFile.addEventListener('change', async (e) => {
     const parsed = JSON.parse(await file.text());
     const incoming = parsed.data || parsed;
     if (!incoming.logs || !incoming.checkIns) throw new Error('invalid');
-    if (!confirm('現在の筋トレ記録・チェックインをJSONで上書きしますか？')) return;
+    if (!confirm('現在のデータをJSONで上書きする？')) return;
 
     const normalizedLogs = {};
     for (const [dateKey, list] of Object.entries(incoming.logs)) {
@@ -519,9 +461,8 @@ el.importFile.addEventListener('change', async (e) => {
     };
     saveState(state);
     renderAll();
-    alert('読み込みました。');
   } catch {
-    alert('JSONの読み込みに失敗しました。');
+    alert('JSONの読み込みに失敗した。');
   }
 });
 
