@@ -22,7 +22,8 @@ export function normalizeLogEntry(entry = {}) {
     reps: normalizeNullableInt(entry.reps),
     sets: normalizeNullableInt(entry.sets),
     seconds: normalizeNullableInt(entry.seconds),
-    note: String(entry.note || '')
+    note: String(entry.note || ''),
+    done: Boolean(entry.done)
   };
 }
 
@@ -68,9 +69,26 @@ export function saveState(state) {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
 }
 
+export function calculateStreak(checkIns = {}, baseDate = new Date()) {
+  let streak = 0;
+  let offset = 0;
+
+  // 今日未チェックインでも、昨日まで連続していれば維持して表示
+  if (!checkIns[getDateKey(0, baseDate)]) {
+    if (!checkIns[getDateKey(-1, baseDate)]) return 0;
+    offset = -1;
+  }
+
+  while (checkIns[getDateKey(offset, baseDate)]) {
+    streak += 1;
+    offset -= 1;
+  }
+  return streak;
+}
+
 export function exportStateJson(state) {
   const payload = {
-    version: 2,
+    version: 3,
     exportedAt: new Date().toISOString(),
     data: state
   };

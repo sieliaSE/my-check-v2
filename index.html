@@ -9,7 +9,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="筋トレ">
-  <link rel="stylesheet" href="./styles.css?v=20261230b">
+  <link rel="stylesheet" href="./styles.css?v=20261230c">
 </head>
 <body>
   <div class="container">
@@ -24,22 +24,33 @@
       <button type="button" class="nav-tab" data-tab="calendar">カレンダー</button>
     </nav>
 
-    <!-- ホーム：チェックイン＋昨日やった筋トレ -->
+    <!-- ホーム：連続日数・1日1回チェックイン・やること一覧 -->
     <section class="panel active" id="panel-home">
-      <div class="card">
+      <div class="card streak-banner">
+        <div>
+          <div class="muted">連続ログイン日数</div>
+          <div class="streak-num"><span id="streakCount">0</span> 日</div>
+        </div>
+        <span class="badge" id="todayDateBadge"></span>
+      </div>
+
+      <div class="card" id="checkinCard">
         <div class="row" style="justify-content:space-between; margin-bottom:8px;">
-          <h2>今日のチェックイン（<span id="todayLabel"></span>）</h2>
+          <h2>チェックイン</h2>
           <span class="badge" id="checkinStatus">未チェックイン</span>
         </div>
-        <div class="row" style="margin-bottom:8px;">
-          <button type="button" class="btn btn-ok" id="checkinBtn">今日チェックインする</button>
+        <div class="row">
+          <button type="button" class="btn btn-ok" id="checkinBtn">チェックイン</button>
           <input type="text" id="checkinMemo" class="grow" placeholder="体調・メモ（任意）">
         </div>
       </div>
 
       <div class="card">
-        <h2>昨日やった筋トレ（<span id="yesterdayDate"></span>）</h2>
-        <div id="yesterdaySummary"></div>
+        <div class="row" style="justify-content:space-between; margin-bottom:6px;">
+          <h2 style="margin:0;">やること一覧</h2>
+          <span class="badge" id="todoProgressBadge">0 / 0 完了</span>
+        </div>
+        <div id="todoSummary"></div>
       </div>
 
       <div class="card">
@@ -106,6 +117,6 @@
     </section>
   </div>
 
-  <script type="module" src="./app.js?v=20261230b"></script>
+  <script type="module" src="./app.js?v=20261230c"></script>
 </body>
 </html>

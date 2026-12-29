@@ -82,6 +82,26 @@ h2 { font-size: 1.05rem; margin: 0 0 10px; }
   color: var(--danger);
 }
 
+.btn-x {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--muted);
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.btn-x.is-done {
+  background: var(--ok-soft);
+  border-color: var(--ok);
+  color: var(--ok);
+}
+
 .nav-tabs {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -114,6 +134,19 @@ h2 { font-size: 1.05rem; margin: 0 0 10px; }
   border-radius: 14px;
   padding: 14px;
   margin-bottom: 12px;
+}
+
+.streak-banner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.streak-num {
+  font-size: 1.6rem;
+  font-weight: 800;
+  color: var(--accent);
 }
 
 .row {
@@ -170,6 +203,18 @@ input, select {
   border: 1px solid var(--border);
   border-radius: 10px;
   background: var(--bg);
+}
+
+.log-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.log-item.done .log-main {
+  text-decoration: line-through;
+  color: var(--muted);
 }
 
 .log-main { font-weight: 600; }
