@@ -8,12 +8,30 @@ export function getDateKey(offsetDays = 0, baseDate = new Date()) {
   return `${y}-${m}-${day}`;
 }
 
+export function normalizeNullableInt(value) {
+  if (value === null || value === undefined || value === '') return null;
+  const n = Number(value);
+  if (!Number.isFinite(n)) return null;
+  return Math.max(0, Math.trunc(n));
+}
+
+export function normalizeLogEntry(entry = {}) {
+  return {
+    id: entry.id ? String(entry.id) : `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    name: String(entry.name || '未設定種目'),
+    reps: normalizeNullableInt(entry.reps),
+    sets: normalizeNullableInt(entry.sets),
+    seconds: normalizeNullableInt(entry.seconds),
+    note: String(entry.note || '')
+  };
+}
+
 export function createDefaultState() {
   return {
     theme: window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light',
     exercises: ['腕立て伏せ', 'ワイドプッシュアップ', 'プランク', '腹筋'],
-    checkIns: {}, // { '2026-12-29': { checkedAt: '2026-12-29T21:00:00.000Z', memo: '' } }
-    logs: {}      // { '2026-12-29': [ { id, name, reps, sets, note } ] }
+    checkIns: {},
+    logs: {}
   };
 }
 
@@ -23,13 +41,23 @@ export function loadState() {
     if (!raw) return createDefaultState();
     const parsed = JSON.parse(raw);
     const base = createDefaultState();
+
+    const normalizedLogs = {};
+    if (parsed.logs && typeof parsed.logs === 'object') {
+      for (const [dateKey, list] of Object.entries(parsed.logs)) {
+        if (Array.isArray(list)) {
+          normalizedLogs[dateKey] = list.map(normalizeLogEntry);
+        }
+      }
+    }
+
     return {
       theme: parsed.theme === 'dark' || parsed.theme === 'light' ? parsed.theme : base.theme,
       exercises: Array.isArray(parsed.exercises) && parsed.exercises.length > 0
         ? parsed.exercises.map(String)
         : base.exercises,
       checkIns: parsed.checkIns && typeof parsed.checkIns === 'object' ? parsed.checkIns : {},
-      logs: parsed.logs && typeof parsed.logs === 'object' ? parsed.logs : {}
+      logs: normalizedLogs
     };
   } catch {
     return createDefaultState();
@@ -42,7 +70,7 @@ export function saveState(state) {
 
 export function exportStateJson(state) {
   const payload = {
-    version: 1,
+    version: 2,
     exportedAt: new Date().toISOString(),
     data: state
   };

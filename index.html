@@ -9,7 +9,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="筋トレ">
-  <link rel="stylesheet" href="./styles.css?v=20261230">
+  <link rel="stylesheet" href="./styles.css?v=20261230b">
 </head>
 <body>
   <div class="container">
@@ -52,20 +52,23 @@
       </div>
     </section>
 
-    <!-- 記録：種目追加＋回数・セット数保存 -->
+    <!-- 記録：種目追加＋回数・セット数・秒数保存 -->
     <section class="panel" id="panel-record">
       <div class="card">
         <h2>筋トレを記録</h2>
+        <p class="muted" style="margin-top:0;">回数・セット・秒数は 0 または空欄（null）のままでも保存できます。</p>
         <form id="logForm">
           <div class="row" style="margin-bottom:8px;">
             <input type="date" id="recordDate">
             <select id="exerciseSelect" class="grow"></select>
           </div>
           <div class="row" style="margin-bottom:8px;">
-            <input type="number" id="repsInput" class="num-input" min="1" value="10" required>
+            <input type="number" id="repsInput" class="num-input" min="0" placeholder="未入力">
             <span class="muted">回</span>
-            <input type="number" id="setsInput" class="num-input" min="1" value="3" required>
+            <input type="number" id="setsInput" class="num-input" min="0" placeholder="未入力">
             <span class="muted">セット</span>
+            <input type="number" id="secondsInput" class="num-input" min="0" placeholder="未入力">
+            <span class="muted">秒</span>
           </div>
           <div class="row" style="margin-bottom:10px;">
             <input type="text" id="noteInput" class="grow" placeholder="重量・メモ（任意）">
@@ -103,6 +106,6 @@
     </section>
   </div>
 
-  <script type="module" src="./app.js?v=20261230"></script>
+  <script type="module" src="./app.js?v=20261230b"></script>
 </body>
 </html>

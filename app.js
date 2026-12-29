@@ -1,14 +1,16 @@
 import {
   getDateKey,
+  normalizeNullableInt,
+  normalizeLogEntry,
   loadState,
   saveState,
   exportStateJson
-} from './storage.js';
+} from './storage.js?v=20261230b';
 
 let state = loadState();
 let currentTab = 'home';
 let calYear = new Date().getFullYear();
-let calMonth = new Date().getMonth(); // 0-11
+let calMonth = new Date().getMonth();
 let selectedDateKey = getDateKey(0);
 
 const el = {
@@ -31,6 +33,7 @@ const el = {
   addExerciseBtn: document.getElementById('addExerciseBtn'),
   repsInput: document.getElementById('repsInput'),
   setsInput: document.getElementById('setsInput'),
+  secondsInput: document.getElementById('secondsInput'),
   noteInput: document.getElementById('noteInput'),
   logForm: document.getElementById('logForm'),
   recordLogs: document.getElementById('recordLogs'),
@@ -44,6 +47,20 @@ const el = {
   importBtn: document.getElementById('importBtn'),
   importFile: document.getElementById('importFile')
 };
+
+function formatMetricLabel(value, unit) {
+  return value === null || value === undefined ? `未入力(null)` : `${value}${unit}`;
+}
+
+function formatEntrySummary(entry) {
+  const parts = [
+    formatMetricLabel(entry.reps, '回'),
+    formatMetricLabel(entry.sets, 'セット'),
+    formatMetricLabel(entry.seconds, '秒')
+  ];
+  if (entry.note) parts.push(escapeHtml(entry.note));
+  return parts.join(' ／ ');
+}
 
 function applyTheme() {
   document.documentElement.setAttribute('data-theme', state.theme);
@@ -80,13 +97,14 @@ function renderLogsInto(targetEl, dateKey) {
     targetEl.innerHTML = '<li class="muted">筋トレ記録はありません</li>';
     return;
   }
-  list.forEach(entry => {
+  list.forEach(rawEntry => {
+    const entry = normalizeLogEntry(rawEntry);
     const li = document.createElement('li');
     li.className = 'log-item';
     li.innerHTML = `
       <div>
         <div class="log-main">${escapeHtml(entry.name)}</div>
-        <div class="log-sub">${entry.reps}回 × ${entry.sets}セット${entry.note ? ` ／ ${escapeHtml(entry.note)}` : ''}</div>
+        <div class="log-sub">${formatEntrySummary(entry)}</div>
       </div>
       <button type="button" class="btn btn-danger" data-id="${entry.id}">削除</button>
     `;
@@ -117,9 +135,8 @@ function renderHome() {
   }
   el.checkinMemo.value = todayCheck?.memo || '';
 
-  // 昨日やった筋トレ（回数とセット数）
   el.yesterdayDate.textContent = yesterdayKey;
-  const yLogs = state.logs[yesterdayKey] || [];
+  const yLogs = (state.logs[yesterdayKey] || []).map(normalizeLogEntry);
   const yCheck = state.checkIns[yesterdayKey];
 
   if (yLogs.length === 0) {
@@ -127,13 +144,15 @@ function renderHome() {
       <p class="muted">${yCheck ? 'チェックインあり・' : ''}昨日の筋トレ記録はありません。</p>
     `;
   } else {
-    const totalSets = yLogs.reduce((sum, x) => sum + Number(x.sets || 0), 0);
-    const totalReps = yLogs.reduce((sum, x) => sum + Number(x.reps || 0) * Number(x.sets || 0), 0);
+    const totalSets = yLogs.reduce((sum, x) => sum + (x.sets ?? 0), 0);
+    const totalReps = yLogs.reduce((sum, x) => sum + ((x.reps ?? 0) * (x.sets ?? 0)), 0);
+    const totalSeconds = yLogs.reduce((sum, x) => sum + (x.seconds ?? 0), 0);
     el.yesterdaySummary.innerHTML = `
       <div class="row" style="margin-bottom:8px;">
         <span class="badge">${yLogs.length}種目</span>
         <span class="badge">合計 ${totalSets}セット</span>
         <span class="badge">延べ ${totalReps}回</span>
+        <span class="badge">合計 ${totalSeconds}秒</span>
         ${yCheck ? '<span class="badge badge-ok">チェックイン済</span>' : ''}
       </div>
       <ul class="log-list">
@@ -141,7 +160,7 @@ function renderHome() {
           <li class="log-item">
             <div>
               <div class="log-main">${escapeHtml(x.name)}</div>
-              <div class="log-sub">${x.reps}回 × ${x.sets}セット</div>
+              <div class="log-sub">${formatEntrySummary(x)}</div>
             </div>
           </li>
         `).join('')}
@@ -201,10 +220,9 @@ function renderCalendar() {
     el.calGrid.appendChild(btn);
   }
 
-  // 選択日の詳細
   el.selectedDayTitle.textContent = `${selectedDateKey} の記録`;
   const check = state.checkIns[selectedDateKey];
-  const logs = state.logs[selectedDateKey] || [];
+  const logs = (state.logs[selectedDateKey] || []).map(normalizeLogEntry);
   el.selectedDayDetail.innerHTML = `
     <p class="muted">
       チェックイン: ${check ? '済み' : 'なし'}
@@ -222,7 +240,7 @@ function renderCalendar() {
       li.innerHTML = `
         <div>
           <div class="log-main">${escapeHtml(x.name)}</div>
-          <div class="log-sub">${x.reps}回 × ${x.sets}セット${x.note ? ` ／ ${escapeHtml(x.note)}` : ''}</div>
+          <div class="log-sub">${formatEntrySummary(x)}</div>
         </div>
       `;
       calLogsEl.appendChild(li);
@@ -245,7 +263,6 @@ function escapeHtml(str) {
     .replaceAll('"', '&quot;');
 }
 
-// イベント登録
 el.themeToggle.addEventListener('click', () => {
   state.theme = state.theme === 'dark' ? 'light' : 'dark';
   saveState(state);
@@ -298,19 +315,23 @@ el.logForm.addEventListener('submit', (e) => {
   e.preventDefault();
   const dateKey = el.recordDate.value || getDateKey(0);
   const name = el.exerciseSelect.value;
-  const reps = Math.max(1, Number(el.repsInput.value) || 0);
-  const sets = Math.max(1, Number(el.setsInput.value) || 0);
+  const reps = normalizeNullableInt(el.repsInput.value);
+  const sets = normalizeNullableInt(el.setsInput.value);
+  const seconds = normalizeNullableInt(el.secondsInput.value);
   const note = el.noteInput.value.trim();
 
   if (!state.logs[dateKey]) state.logs[dateKey] = [];
-  state.logs[dateKey].push({
-    id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+  state.logs[dateKey].push(normalizeLogEntry({
     name,
     reps,
     sets,
+    seconds,
     note
-  });
+  }));
 
+  el.repsInput.value = '';
+  el.setsInput.value = '';
+  el.secondsInput.value = '';
   el.noteInput.value = '';
   saveState(state);
   renderAll();
@@ -343,11 +364,17 @@ el.importFile.addEventListener('change', async (e) => {
     const incoming = parsed.data || parsed;
     if (!incoming.logs || !incoming.checkIns) throw new Error('invalid');
     if (!confirm('現在の筋トレ記録・チェックインをJSONで上書きしますか？')) return;
+
+    const normalizedLogs = {};
+    for (const [dateKey, list] of Object.entries(incoming.logs)) {
+      if (Array.isArray(list)) normalizedLogs[dateKey] = list.map(normalizeLogEntry);
+    }
+
     state = {
       theme: incoming.theme === 'dark' ? 'dark' : 'light',
       exercises: Array.isArray(incoming.exercises) && incoming.exercises.length ? incoming.exercises : state.exercises,
       checkIns: incoming.checkIns,
-      logs: incoming.logs
+      logs: normalizedLogs
     };
     saveState(state);
     renderAll();
