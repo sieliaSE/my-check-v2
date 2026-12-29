@@ -3,229 +3,106 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>チェックリスト</title>
+  <title>筋トレトラッカー</title>
   <link rel="manifest" href="./manifest.json">
   <meta name="theme-color" content="#2563eb" id="themeColorMeta">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <meta name="apple-mobile-web-app-title" content="チェック">
-  <link rel="apple-touch-icon" href="./icon-192.png">
-  <style>
-    :root {
-      --bg: #f8fafc;
-      --card: #ffffff;
-      --text: #0f172a;
-      --muted: #64748b;
-      --accent: #2563eb;
-      --accent-soft: #dbeafe;
-      --border: #e2e8f0;
-      --danger: #ef4444;
-    }
-    [data-theme="dark"] {
-      --bg: #0f172a;
-      --card: #1e293b;
-      --text: #f1f5f9;
-      --muted: #94a3b8;
-      --accent: #3b82f6;
-      --accent-soft: #1e3a8a;
-      --border: #334155;
-      --danger: #f87171;
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      padding: env(safe-area-inset-top) 16px env(safe-area-inset-bottom);
-      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      transition: background 0.2s, color 0.2s;
-    }
-    .container {
-      max-width: 520px;
-      margin: 0 auto;
-      padding: 20px 0 40px;
-    }
-    header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 16px;
-    }
-    h1 { font-size: 1.5rem; margin: 0; }
-    .theme-btn {
-      background: var(--card);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 999px;
-      padding: 8px 12px;
-      font-size: 0.85rem;
-      cursor: pointer;
-    }
-    .tabs {
-      display: flex;
-      gap: 8px;
-      overflow-x: auto;
-      padding-bottom: 8px;
-      margin-bottom: 12px;
-      -webkit-overflow-scrolling: touch;
-    }
-    .tab {
-      flex-shrink: 0;
-      padding: 6px 14px;
-      border-radius: 999px;
-      border: 1px solid var(--border);
-      background: var(--card);
-      color: var(--muted);
-      font-size: 0.85rem;
-      cursor: pointer;
-    }
-    .tab.active {
-      background: var(--accent);
-      color: #fff;
-      border-color: var(--accent);
-      font-weight: 600;
-    }
-    .input-card {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      margin-bottom: 16px;
-    }
-    .input-row { display: flex; gap: 8px; }
-    input[type="text"], select {
-      padding: 11px 12px;
-      font-size: 1rem;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      background: var(--card);
-      color: var(--text);
-    }
-    input[type="text"] { flex: 1; min-width: 0; }
-    select { font-size: 0.9rem; }
-    button.add-btn {
-      padding: 11px 18px;
-      font-size: 1rem;
-      font-weight: 600;
-      color: #fff;
-      background: var(--accent);
-      border: none;
-      border-radius: 10px;
-      cursor: pointer;
-    }
-    ul {
-      list-style: none;
-      padding: 0;
-      margin: 0;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-    li {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      padding: 12px 14px;
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-    }
-    li input[type="checkbox"] {
-      width: 22px;
-      height: 22px;
-      accent-color: var(--accent);
-      cursor: pointer;
-      flex-shrink: 0;
-    }
-    .item-content {
-      flex: 1;
-      min-width: 0;
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-    }
-    .item-text { font-size: 1rem; word-break: break-word; }
-    li.done .item-text { color: var(--muted); text-decoration: line-through; }
-    .item-badge {
-      align-self: flex-start;
-      font-size: 0.7rem;
-      padding: 2px 8px;
-      border-radius: 999px;
-      background: var(--accent-soft);
-      color: var(--accent);
-    }
-    button.del-btn {
-      background: transparent;
-      border: none;
-      color: var(--danger);
-      font-size: 0.85rem;
-      cursor: pointer;
-      padding: 4px 6px;
-      flex-shrink: 0;
-    }
-    .empty {
-      text-align: center;
-      color: var(--muted);
-      padding: 24px 0;
-      font-size: 0.9rem;
-    }
-    .footer-actions {
-      margin-top: 20px;
-      display: flex;
-      justify-content: space-between;
-      gap: 8px;
-    }
-    button.sub-btn {
-      background: transparent;
-      border: 1px solid var(--border);
-      color: var(--muted);
-      padding: 8px 12px;
-      border-radius: 8px;
-      font-size: 0.85rem;
-      cursor: pointer;
-    }
-  </style>
+  <meta name="apple-mobile-web-app-title" content="筋トレ">
+  <link rel="stylesheet" href="./styles.css?v=20261230">
 </head>
 <body>
   <div class="container">
     <header>
-      <h1>チェックリスト</h1>
-      <button type="button" class="theme-btn" id="themeToggle">🌙 ダーク</button>
+      <h1>筋トレトラッカー</h1>
+      <button type="button" class="btn" id="themeToggle">🌙 ダーク</button>
     </header>
 
-    <div class="tabs" id="tabs"></div>
+    <nav class="nav-tabs">
+      <button type="button" class="nav-tab active" data-tab="home">ホーム</button>
+      <button type="button" class="nav-tab" data-tab="record">記録</button>
+      <button type="button" class="nav-tab" data-tab="calendar">カレンダー</button>
+    </nav>
 
-    <form class="input-card" id="addForm">
-      <div class="input-row">
-        <input type="text" id="itemInput" placeholder="項目を入力..." required>
-        <button type="submit" class="add-btn">追加</button>
+    <!-- ホーム：チェックイン＋昨日やった筋トレ -->
+    <section class="panel active" id="panel-home">
+      <div class="card">
+        <div class="row" style="justify-content:space-between; margin-bottom:8px;">
+          <h2>今日のチェックイン（<span id="todayLabel"></span>）</h2>
+          <span class="badge" id="checkinStatus">未チェックイン</span>
+        </div>
+        <div class="row" style="margin-bottom:8px;">
+          <button type="button" class="btn btn-ok" id="checkinBtn">今日チェックインする</button>
+          <input type="text" id="checkinMemo" class="grow" placeholder="体調・メモ（任意）">
+        </div>
       </div>
-      <div class="input-row">
-        <select id="categorySelect"></select>
-        <button type="button" class="sub-btn" id="addCatBtn">＋カテゴリ追加</button>
+
+      <div class="card">
+        <h2>昨日やった筋トレ（<span id="yesterdayDate"></span>）</h2>
+        <div id="yesterdaySummary"></div>
       </div>
-    </form>
 
-    <ul id="list"></ul>
+      <div class="card">
+        <h2>バックアップ</h2>
+        <div class="row">
+          <button type="button" class="btn" id="exportBtn">JSON書き出し</button>
+          <button type="button" class="btn" id="importBtn">JSON読み込み</button>
+          <input type="file" id="importFile" accept="application/json,.json" hidden>
+        </div>
+      </div>
+    </section>
 
-    <div class="footer-actions">
-      <button type="button" class="sub-btn" id="resetChecksBtn">チェック全解除</button>
-      <button type="button" class="sub-btn" id="clearDoneBtn">完了済みを削除</button>
-    </div>
+    <!-- 記録：種目追加＋回数・セット数保存 -->
+    <section class="panel" id="panel-record">
+      <div class="card">
+        <h2>筋トレを記録</h2>
+        <form id="logForm">
+          <div class="row" style="margin-bottom:8px;">
+            <input type="date" id="recordDate">
+            <select id="exerciseSelect" class="grow"></select>
+          </div>
+          <div class="row" style="margin-bottom:8px;">
+            <input type="number" id="repsInput" class="num-input" min="1" value="10" required>
+            <span class="muted">回</span>
+            <input type="number" id="setsInput" class="num-input" min="1" value="3" required>
+            <span class="muted">セット</span>
+          </div>
+          <div class="row" style="margin-bottom:10px;">
+            <input type="text" id="noteInput" class="grow" placeholder="重量・メモ（任意）">
+            <button type="submit" class="btn btn-primary">保存</button>
+          </div>
+        </form>
+
+        <div class="row">
+          <input type="text" id="newExerciseInput" class="grow" placeholder="新しい筋トレ種目を追加...">
+          <button type="button" class="btn" id="addExerciseBtn">種目追加</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>選択日の記録一覧</h2>
+        <ul class="log-list" id="recordLogs"></ul>
+      </div>
+    </section>
+
+    <!-- カレンダー：チェックイン＆記録の振り返り -->
+    <section class="panel" id="panel-calendar">
+      <div class="card">
+        <div class="cal-header">
+          <button type="button" class="btn" id="prevMonthBtn">◀</button>
+          <h2 id="calTitle" style="margin:0;"></h2>
+          <button type="button" class="btn" id="nextMonthBtn">▶</button>
+        </div>
+        <div class="cal-grid" id="calGrid"></div>
+      </div>
+
+      <div class="card">
+        <h2 id="selectedDayTitle"></h2>
+        <div id="selectedDayDetail"></div>
+      </div>
+    </section>
   </div>
 
-  <script>
-    const ITEMS_KEY = 'pwa_checklist_items_v2';
-    const CATS_KEY = 'pwa_checklist_cats_v2';
-    const THEME_KEY = 'pwa_checklist_theme_v2';
-
-    let categories = JSON.parse(localStorage.getItem(CATS_KEY) || '["やること", "持ち物", "買い物"]');
-    let items = JSON.parse(localStorage.getItem(ITEMS_KEY) || '[]');
-    let activeCategory = 'すべて';
-
-    const tabsEl = document.getElementById('tabs');
-    const selectEl = document.getElementById('categorySelect');
-    const listEl = document.getElementById('list');
-    const formEl = document.getElementById('addForm');
-    const inputEl = document.getElementById('itemInput');
-    const addCatBtn = document.getElementById('addCatBtn');
-    const resetChecksBtn = document
+  <script type="module" src="./app.js?v=20261230"></script>
+</body>
+</html>
