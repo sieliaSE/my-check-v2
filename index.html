@@ -9,7 +9,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="筋トレ">
-  <link rel="stylesheet" href="./styles.css?v=20261230c">
+  <link rel="stylesheet" href="./styles.css?v=20261230d">
 </head>
 <body>
   <div class="container">
@@ -24,7 +24,7 @@
       <button type="button" class="nav-tab" data-tab="calendar">カレンダー</button>
     </nav>
 
-    <!-- ホーム：連続日数・1日1回チェックイン・やること一覧 -->
+    <!-- ホーム：連続日数・1日1回チェックイン・今日の曜日メニュー・やること一覧 -->
     <section class="panel active" id="panel-home">
       <div class="card streak-banner">
         <div>
@@ -47,6 +47,14 @@
 
       <div class="card">
         <div class="row" style="justify-content:space-between; margin-bottom:6px;">
+          <h2 style="margin:0;"><span id="todayWeekdayLabel"></span>曜日の記録（自動表示）</h2>
+          <button type="button" class="btn" id="applyWeekdayToTodayBtn">今日の記録に反映</button>
+        </div>
+        <div id="todayWeekdaySummary"></div>
+      </div>
+
+      <div class="card">
+        <div class="row" style="justify-content:space-between; margin-bottom:6px;">
           <h2 style="margin:0;">やること一覧</h2>
           <span class="badge" id="todoProgressBadge">0 / 0 完了</span>
         </div>
@@ -63,7 +71,7 @@
       </div>
     </section>
 
-    <!-- 記録：種目追加＋回数・セット数・秒数保存 -->
+    <!-- 記録：日別記録＋曜日ごとの保存 -->
     <section class="panel" id="panel-record">
       <div class="card">
         <h2>筋トレを記録</h2>
@@ -94,6 +102,26 @@
       </div>
 
       <div class="card">
+        <div class="row" style="justify-content:space-between; margin-bottom:8px;">
+          <h2 style="margin:0;">曜日ごとの記録を保存</h2>
+          <select id="weekdaySelect">
+            <option value="1">月曜日</option>
+            <option value="2">火曜日</option>
+            <option value="3">水曜日</option>
+            <option value="4">木曜日</option>
+            <option value="5">金曜日</option>
+            <option value="6">土曜日</option>
+            <option value="0">日曜日</option>
+          </select>
+        </div>
+        <div class="row" style="margin-bottom:8px;">
+          <button type="button" class="btn" id="saveWeekdayFromDateBtn">選択日の記録をこの曜日に保存</button>
+          <button type="button" class="btn btn-primary" id="addWeekdayItemBtn">フォーム内容を追加</button>
+        </div>
+        <ul class="log-list" id="weekdayLogs"></ul>
+      </div>
+
+      <div class="card">
         <h2>選択日の記録一覧</h2>
         <ul class="log-list" id="recordLogs"></ul>
       </div>
@@ -117,6 +145,6 @@
     </section>
   </div>
 
-  <script type="module" src="./app.js?v=20261230c"></script>
+  <script type="module" src="./app.js?v=20261230d"></script>
 </body>
 </html>

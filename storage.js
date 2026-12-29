@@ -8,6 +8,16 @@ export function getDateKey(offsetDays = 0, baseDate = new Date()) {
   return `${y}-${m}-${day}`;
 }
 
+export function getWeekdayIndex(offsetDays = 0, baseDate = new Date()) {
+  const d = new Date(baseDate.getFullYear(), baseDate.getMonth(), baseDate.getDate() + offsetDays);
+  return d.getDay(); // 0:日, 1:月, 2:火, 3:水, 4:木, 5:金, 6:土
+}
+
+export function getWeekdayLabel(weekdayIndex) {
+  const labels = ['日', '月', '火', '水', '木', '金', '土'];
+  return labels[weekdayIndex] ?? '';
+}
+
 export function normalizeNullableInt(value) {
   if (value === null || value === undefined || value === '') return null;
   const n = Number(value);
@@ -27,12 +37,17 @@ export function normalizeLogEntry(entry = {}) {
   };
 }
 
+export function createEmptyWeekdayPlans() {
+  return { 0: [], 1: [], 2: [], 3: [], 4: [], 5: [], 6: [] };
+}
+
 export function createDefaultState() {
   return {
     theme: window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light',
     exercises: ['腕立て伏せ', 'ワイドプッシュアップ', 'プランク', '腹筋'],
     checkIns: {},
-    logs: {}
+    logs: {},
+    weekdayPlans: createEmptyWeekdayPlans()
   };
 }
 
@@ -52,13 +67,24 @@ export function loadState() {
       }
     }
 
+    const normalizedWeekdayPlans = createEmptyWeekdayPlans();
+    if (parsed.weekdayPlans && typeof parsed.weekdayPlans === 'object') {
+      for (let i = 0; i < 7; i++) {
+        const src = parsed.weekdayPlans[i] ?? parsed.weekdayPlans[String(i)];
+        if (Array.isArray(src)) {
+          normalizedWeekdayPlans[i] = src.map(normalizeLogEntry);
+        }
+      }
+    }
+
     return {
       theme: parsed.theme === 'dark' || parsed.theme === 'light' ? parsed.theme : base.theme,
       exercises: Array.isArray(parsed.exercises) && parsed.exercises.length > 0
         ? parsed.exercises.map(String)
         : base.exercises,
       checkIns: parsed.checkIns && typeof parsed.checkIns === 'object' ? parsed.checkIns : {},
-      logs: normalizedLogs
+      logs: normalizedLogs,
+      weekdayPlans: normalizedWeekdayPlans
     };
   } catch {
     return createDefaultState();
@@ -73,7 +99,6 @@ export function calculateStreak(checkIns = {}, baseDate = new Date()) {
   let streak = 0;
   let offset = 0;
 
-  // 今日未チェックインでも、昨日まで連続していれば維持して表示
   if (!checkIns[getDateKey(0, baseDate)]) {
     if (!checkIns[getDateKey(-1, baseDate)]) return 0;
     offset = -1;
@@ -88,7 +113,7 @@ export function calculateStreak(checkIns = {}, baseDate = new Date()) {
 
 export function exportStateJson(state) {
   const payload = {
-    version: 3,
+    version: 4,
     exportedAt: new Date().toISOString(),
     data: state
   };

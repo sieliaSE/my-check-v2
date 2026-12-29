@@ -1,12 +1,15 @@
 import {
   getDateKey,
+  getWeekdayIndex,
+  getWeekdayLabel,
   normalizeNullableInt,
   normalizeLogEntry,
+  createEmptyWeekdayPlans,
   loadState,
   saveState,
   calculateStreak,
   exportStateJson
-} from './storage.js?v=20261230c';
+} from './storage.js?v=20261230d';
 
 let state = loadState();
 let currentTab = 'home';
@@ -28,6 +31,9 @@ const el = {
   checkinStatus: document.getElementById('checkinStatus'),
   checkinBtn: document.getElementById('checkinBtn'),
   checkinMemo: document.getElementById('checkinMemo'),
+  todayWeekdayLabel: document.getElementById('todayWeekdayLabel'),
+  applyWeekdayToTodayBtn: document.getElementById('applyWeekdayToTodayBtn'),
+  todayWeekdaySummary: document.getElementById('todayWeekdaySummary'),
   todoProgressBadge: document.getElementById('todoProgressBadge'),
   todoSummary: document.getElementById('todoSummary'),
   recordDate: document.getElementById('recordDate'),
@@ -39,6 +45,10 @@ const el = {
   secondsInput: document.getElementById('secondsInput'),
   noteInput: document.getElementById('noteInput'),
   logForm: document.getElementById('logForm'),
+  weekdaySelect: document.getElementById('weekdaySelect'),
+  saveWeekdayFromDateBtn: document.getElementById('saveWeekdayFromDateBtn'),
+  addWeekdayItemBtn: document.getElementById('addWeekdayItemBtn'),
+  weekdayLogs: document.getElementById('weekdayLogs'),
   recordLogs: document.getElementById('recordLogs'),
   calTitle: document.getElementById('calTitle'),
   prevMonthBtn: document.getElementById('prevMonthBtn'),
@@ -63,6 +73,15 @@ function formatEntrySummary(entry) {
   ];
   if (entry.note) parts.push(escapeHtml(entry.note));
   return parts.join(' ／ ');
+}
+
+function cloneEntryForToday(rawEntry) {
+  const item = normalizeLogEntry(rawEntry);
+  return {
+    ...item,
+    id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    done: false
+  };
 }
 
 function applyTheme() {
@@ -139,10 +158,44 @@ function renderLogsInto(targetEl, dateKey, { allowDelete = true } = {}) {
   });
 }
 
-function getHomeTodoItems(todayKey, yesterdayKey) {
+function renderWeekdayLogs() {
+  const weekday = Number(el.weekdaySelect.value);
+  const list = (state.weekdayPlans?.[weekday] || []).map(normalizeLogEntry);
+  el.weekdayLogs.innerHTML = '';
+
+  if (list.length === 0) {
+    el.weekdayLogs.innerHTML = '<li class="muted">この曜日の保存内容はありません</li>';
+    return;
+  }
+
+  list.forEach(entry => {
+    const li = document.createElement('li');
+    li.className = 'log-item';
+    li.innerHTML = `
+      <div>
+        <div class="log-main">${escapeHtml(entry.name)}</div>
+        <div class="log-sub">${formatEntrySummary(entry)}</div>
+      </div>
+      <button type="button" class="btn btn-danger">削除</button>
+    `;
+    li.querySelector('.btn-danger').addEventListener('click', () => {
+      state.weekdayPlans[weekday] = (state.weekdayPlans[weekday] || []).filter(x => x.id !== entry.id);
+      saveState(state);
+      renderWeekdayLogs();
+      renderHome();
+    });
+    el.weekdayLogs.appendChild(li);
+  });
+}
+
+function getHomeTodoItems(todayKey, yesterdayKey, todayWeekday) {
   const todayLogs = (state.logs[todayKey] || []).map(normalizeLogEntry);
   if (todayLogs.length > 0) {
     return { sourceKey: todayKey, items: todayLogs };
+  }
+  const weekdayPlan = (state.weekdayPlans?.[todayWeekday] || []).map(normalizeLogEntry);
+  if (weekdayPlan.length > 0) {
+    return { sourceKey: `weekday-${todayWeekday}`, items: weekdayPlan };
   }
   const yesterdayLogs = (state.logs[yesterdayKey] || []).map(normalizeLogEntry);
   return { sourceKey: yesterdayKey, items: yesterdayLogs };
@@ -151,11 +204,11 @@ function getHomeTodoItems(todayKey, yesterdayKey) {
 function renderHome() {
   const todayKey = getDateKey(0);
   const yesterdayKey = getDateKey(-1);
+  const todayWeekday = getWeekdayIndex(0);
 
-  el.todayDateBadge.textContent = todayKey;
+  el.todayDateBadge.textContent = `${todayKey}（${getWeekdayLabel(todayWeekday)}）`;
   el.streakCount.textContent = String(calculateStreak(state.checkIns));
 
-  // チェックインはその日1回だけ表示（押したら次の日まで非表示）
   const todayCheck = state.checkIns[todayKey];
   if (todayCheck) {
     el.checkinCard.style.display = 'none';
@@ -165,8 +218,30 @@ function renderHome() {
     el.checkinStatus.className = 'badge';
   }
 
-  // やること一覧（今日の記録があれば今日、なければ前日のメニューを表示し、✕で完了切替）
-  const { sourceKey, items } = getHomeTodoItems(todayKey, yesterdayKey);
+  // 今日の曜日に保存されている過去の記録を自動表示
+  el.todayWeekdayLabel.textContent = getWeekdayLabel(todayWeekday);
+  const weekdayPlan = (state.weekdayPlans?.[todayWeekday] || []).map(normalizeLogEntry);
+  if (weekdayPlan.length === 0) {
+    el.todayWeekdaySummary.innerHTML = '<p class="muted">この曜日の保存記録はまだありません。「記録」タブから曜日ごとに保存できます。</p>';
+    el.applyWeekdayToTodayBtn.disabled = true;
+  } else {
+    el.applyWeekdayToTodayBtn.disabled = false;
+    el.todayWeekdaySummary.innerHTML = `
+      <ul class="log-list">
+        ${weekdayPlan.map(x => `
+          <li class="log-item">
+            <div>
+              <div class="log-main">${escapeHtml(x.name)}</div>
+              <div class="log-sub">${formatEntrySummary(x)}</div>
+            </div>
+          </li>
+        `).join('')}
+      </ul>
+    `;
+  }
+
+  // やること一覧
+  const { sourceKey, items } = getHomeTodoItems(todayKey, yesterdayKey, todayWeekday);
   const doneCount = items.filter(x => x.done).length;
   el.todoProgressBadge.textContent = `${doneCount} / ${items.length} 完了`;
 
@@ -190,14 +265,11 @@ function renderHome() {
       </div>
     `;
     li.querySelector('.btn-x').addEventListener('click', () => {
-      // 前日リストから完了を付けた場合は、今日のリストへコピーして完了状態を保持
       if (sourceKey !== todayKey) {
-        const copied = items.map(item => (
-          item.id === entry.id
-            ? { ...item, id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, done: true }
-            : { ...item, id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, done: false }
-        ));
-        state.logs[todayKey] = copied;
+        state.logs[todayKey] = items.map(item => ({
+          ...cloneEntryForToday(item),
+          done: item.id === entry.id
+        }));
         saveState(state);
         renderAll();
         return;
@@ -211,6 +283,7 @@ function renderHome() {
 function renderRecord() {
   if (!el.recordDate.value) el.recordDate.value = getDateKey(0);
   renderExerciseSelect();
+  renderWeekdayLogs();
   renderLogsInto(el.recordLogs, el.recordDate.value, { allowDelete: true });
 }
 
@@ -306,6 +379,18 @@ el.checkinBtn.addEventListener('click', () => {
   renderAll();
 });
 
+el.applyWeekdayToTodayBtn.addEventListener('click', () => {
+  const todayKey = getDateKey(0);
+  const weekday = getWeekdayIndex(0);
+  const plan = state.weekdayPlans?.[weekday] || [];
+  if (plan.length === 0) return;
+
+  const existing = state.logs[todayKey] || [];
+  state.logs[todayKey] = [...existing, ...plan.map(cloneEntryForToday)];
+  saveState(state);
+  renderAll();
+});
+
 el.addExerciseBtn.addEventListener('click', () => {
   const name = el.newExerciseInput.value.trim();
   if (!name) return;
@@ -322,24 +407,59 @@ el.recordDate.addEventListener('change', () => {
   renderLogsInto(el.recordLogs, el.recordDate.value, { allowDelete: true });
 });
 
+el.weekdaySelect.addEventListener('change', () => {
+  renderWeekdayLogs();
+});
+
+el.addWeekdayItemBtn.addEventListener('click', () => {
+  const weekday = Number(el.weekdaySelect.value);
+  const entry = normalizeLogEntry({
+    name: el.exerciseSelect.value,
+    reps: normalizeNullableInt(el.repsInput.value),
+    sets: normalizeNullableInt(el.setsInput.value),
+    seconds: normalizeNullableInt(el.secondsInput.value),
+    note: el.noteInput.value.trim(),
+    done: false
+  });
+  if (!state.weekdayPlans) state.weekdayPlans = createEmptyWeekdayPlans();
+  state.weekdayPlans[weekday] = [...(state.weekdayPlans[weekday] || []), entry];
+  el.repsInput.value = '';
+  el.setsInput.value = '';
+  el.secondsInput.value = '';
+  el.noteInput.value = '';
+  saveState(state);
+  renderAll();
+});
+
+el.saveWeekdayFromDateBtn.addEventListener('click', () => {
+  const dateKey = el.recordDate.value || getDateKey(0);
+  const weekday = Number(el.weekdaySelect.value);
+  const source = state.logs[dateKey] || [];
+  if (source.length === 0) {
+    alert('選択日の記録がありません。');
+    return;
+  }
+  if (!state.weekdayPlans) state.weekdayPlans = createEmptyWeekdayPlans();
+  state.weekdayPlans[weekday] = source.map(cloneEntryForToday);
+  saveState(state);
+  renderAll();
+  alert(`${getWeekdayLabel(weekday)}曜日に保存しました。`);
+});
+
 el.logForm.addEventListener('submit', (e) => {
   e.preventDefault();
   const dateKey = el.recordDate.value || getDateKey(0);
-  const name = el.exerciseSelect.value;
-  const reps = normalizeNullableInt(el.repsInput.value);
-  const sets = normalizeNullableInt(el.setsInput.value);
-  const seconds = normalizeNullableInt(el.secondsInput.value);
-  const note = el.noteInput.value.trim();
+  const entry = normalizeLogEntry({
+    name: el.exerciseSelect.value,
+    reps: normalizeNullableInt(el.repsInput.value),
+    sets: normalizeNullableInt(el.setsInput.value),
+    seconds: normalizeNullableInt(el.secondsInput.value),
+    note: el.noteInput.value.trim(),
+    done: false
+  });
 
   if (!state.logs[dateKey]) state.logs[dateKey] = [];
-  state.logs[dateKey].push(normalizeLogEntry({
-    name,
-    reps,
-    sets,
-    seconds,
-    note,
-    done: false
-  }));
+  state.logs[dateKey].push(entry);
 
   el.repsInput.value = '';
   el.setsInput.value = '';
@@ -382,11 +502,20 @@ el.importFile.addEventListener('change', async (e) => {
       if (Array.isArray(list)) normalizedLogs[dateKey] = list.map(normalizeLogEntry);
     }
 
+    const normalizedWeekdayPlans = createEmptyWeekdayPlans();
+    if (incoming.weekdayPlans && typeof incoming.weekdayPlans === 'object') {
+      for (let i = 0; i < 7; i++) {
+        const src = incoming.weekdayPlans[i] ?? incoming.weekdayPlans[String(i)];
+        if (Array.isArray(src)) normalizedWeekdayPlans[i] = src.map(normalizeLogEntry);
+      }
+    }
+
     state = {
       theme: incoming.theme === 'dark' ? 'dark' : 'light',
       exercises: Array.isArray(incoming.exercises) && incoming.exercises.length ? incoming.exercises : state.exercises,
       checkIns: incoming.checkIns,
-      logs: normalizedLogs
+      logs: normalizedLogs,
+      weekdayPlans: normalizedWeekdayPlans
     };
     saveState(state);
     renderAll();
@@ -397,4 +526,5 @@ el.importFile.addEventListener('change', async (e) => {
 });
 
 el.recordDate.value = getDateKey(0);
+el.weekdaySelect.value = String(getWeekdayIndex(0));
 renderAll();
