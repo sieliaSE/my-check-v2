@@ -4,8 +4,7 @@
   --surface-2: #eceae4;
   --text: #1c1b18;
   --muted: #66635b;
-  --line: #2f2e2a;
-  --line-soft: #d6d3ca;
+  --line: #d6d3ca;
   --ink: #1c1b18;
   --done-bg: #e7ece6;
   --done-line: #6d826b;
@@ -18,8 +17,7 @@
   --surface-2: #242421;
   --text: #e6e4dd;
   --muted: #98958c;
-  --line: #d6d3ca;
-  --line-soft: #32312d;
+  --line: #32312d;
   --ink: #e6e4dd;
   --done-bg: #1d261e;
   --done-line: #7da17b;
@@ -38,11 +36,11 @@ html, body {
 }
 
 body {
-  padding: max(10px, env(safe-area-inset-top)) 12px calc(86px + env(safe-area-inset-bottom));
+  padding: max(12px, env(safe-area-inset-top)) 14px calc(86px + env(safe-area-inset-bottom));
   font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", -apple-system, sans-serif;
   background: var(--bg);
   color: var(--text);
-  line-height: 1.45;
+  line-height: 1.5;
   -webkit-text-size-adjust: 100%;
 }
 
@@ -58,7 +56,7 @@ h2 {
 }
 
 .btn {
-  border: 1px solid var(--line-soft);
+  border: 1px solid var(--line);
   background: var(--surface);
   color: var(--text);
   border-radius: 4px;
@@ -66,6 +64,9 @@ h2 {
   font-size: 0.85rem;
   cursor: pointer;
 }
+
+.btn:hover { background: var(--surface-2); }
+.btn:disabled { opacity: 0.45; cursor: default; }
 
 .btn-dark {
   background: var(--ink);
@@ -84,7 +85,7 @@ h2 {
   width: 32px;
   height: 32px;
   padding: 0;
-  border: 1px solid var(--line-soft);
+  border: 1px solid var(--line);
   border-radius: 4px;
   background: var(--surface);
   color: var(--muted);
@@ -105,13 +106,15 @@ h2 {
 
 .block {
   background: var(--surface);
-  border: 1px solid var(--line-soft);
+  border: 1px solid var(--line);
   border-radius: 4px;
   padding: 12px 14px;
   margin-bottom: 12px;
 }
 
-.home-record-block { min-height: 60vh; }
+.home-record-block {
+  min-height: 60vh;
+}
 
 .block-head {
   display: flex;
@@ -131,56 +134,23 @@ h2 {
 input, select {
   padding: 8px 10px;
   font-size: 16px;
-  border: 1px solid var(--line-soft);
+  border: 1px solid var(--line);
   border-radius: 4px;
-  background: var(--surface);
+  background: var(--bg);
   color: var(--text);
 }
 
 .grow { flex: 1; min-width: 130px; }
+.num-input { width: 82px; }
 
-/* 手書きメモ通りの記録画面 */
-.record-frame {
-  border: 1.5px solid var(--line);
-  background: var(--surface);
-  min-height: calc(100vh - 114px);
-  display: flex;
-  flex-direction: column;
-}
-
-.record-card {
-  padding: 12px 14px 16px;
-  border-bottom: 1.5px solid var(--line);
-}
-
-.record-card-title {
-  font-size: 1rem;
-  font-weight: 700;
-  margin-bottom: 12px;
-}
-
-.record-row-top {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 10px;
-  margin-bottom: 10px;
-}
-
-.date-box {
-  border: 1.5px solid var(--line);
-  border-radius: 2px;
-  padding: 6px 8px;
-  font-size: 15px;
-  background: var(--surface);
-}
-
-.content-box {
-  border: 1.5px solid var(--line);
-  border-radius: 2px;
-  padding: 6px 10px;
-  font-size: 16px;
+/* 「内容」ボタンと筋トレ記録への被せピッカー */
+.picker-trigger {
   text-align: left;
-  background: var(--surface);
+  padding: 8px 10px;
+  font-size: 16px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--bg);
   color: var(--text);
   cursor: pointer;
   white-space: nowrap;
@@ -188,95 +158,41 @@ input, select {
   text-overflow: ellipsis;
 }
 
-.record-row-metrics {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  align-items: center;
-  margin-bottom: 10px;
+.record-overlay-host {
+  position: relative;
+  overflow: hidden;
 }
 
-.metric-cell {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 4px;
-}
-
-.metric-box {
-  width: 64px;
-  border: 1.5px solid var(--line);
-  border-radius: 2px;
-  padding: 6px 8px;
-  font-size: 16px;
-  text-align: center;
-}
-
-.metric-unit {
-  font-size: 0.9rem;
-}
-
-.record-row-memo {
-  margin-bottom: 16px;
-}
-
-.memo-box {
-  width: 100%;
-  border: 1.5px solid var(--line);
-  border-radius: 2px;
-  padding: 8px 10px;
-  font-size: 16px;
-}
-
-.record-row-save {
-  display: flex;
-  justify-content: center;
-}
-
-.save-box {
-  min-width: 132px;
-  border: 1.5px solid var(--line);
-  border-radius: 2px;
-  padding: 8px 24px;
-  font-size: 1rem;
-  font-weight: 700;
+.record-picker-overlay {
+  position: absolute;
+  inset: 0;
   background: var(--surface);
-  color: var(--text);
-  cursor: pointer;
-}
-
-.save-box:active {
-  background: var(--surface-2);
-}
-
-/* 記録画面の下部エリア（ピッカー出現場所） */
-.record-lower-area {
-  flex: 1;
-  padding: 14px;
+  z-index: 20;
+  padding: 12px 14px;
   display: flex;
   flex-direction: column;
-  justify-content: flex-end;
 }
 
-.picker-panel {
-  border: 1.5px solid var(--line);
-  background: var(--surface);
-  padding: 10px 12px 12px;
+.record-picker-overlay[hidden] {
+  display: none;
 }
 
 .picker-toolbar {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 8px;
 }
 
 .picker-action-btn {
-  border: 1.5px solid var(--line);
+  border: 1px solid var(--ink);
   border-radius: 999px;
   background: var(--surface);
   color: var(--text);
   padding: 5px 14px;
-  font-size: 0.85rem;
+  font-size: 0.84rem;
   font-weight: 700;
   cursor: pointer;
 }
@@ -286,7 +202,9 @@ input, select {
 }
 
 .picker-scroll {
-  max-height: 210px;
+  flex: 1;
+  min-height: 150px;
+  max-height: 240px;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
 }
@@ -308,15 +226,16 @@ input, select {
   border-radius: 999px;
   background: transparent;
   color: var(--muted);
-  padding: 9px 18px;
-  font-size: 1rem;
+  padding: 8px 16px;
+  font-size: 0.96rem;
   text-align: center;
   cursor: pointer;
 }
 
 .picker-option.is-selected {
-  border-color: var(--line);
+  border-color: var(--ink);
   color: var(--text);
+  background: var(--surface-2);
   font-weight: 700;
 }
 
@@ -341,7 +260,7 @@ input, select {
   list-style: none;
   padding: 0;
   margin: 8px 0 0;
-  border-top: 1px solid var(--line-soft);
+  border-top: 1px solid var(--line);
 }
 
 .item-row {
@@ -350,7 +269,7 @@ input, select {
   align-items: center;
   gap: 10px;
   padding: 9px 0;
-  border-bottom: 1px solid var(--line-soft);
+  border-bottom: 1px solid var(--line);
 }
 
 .item-left {
@@ -360,9 +279,21 @@ input, select {
   min-width: 0;
 }
 
-.item-title { font-size: 0.94rem; font-weight: 600; }
-.item-row.done .item-title { text-decoration: line-through; color: var(--muted); }
-.item-sub { font-size: 0.8rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.item-title {
+  font-size: 0.94rem;
+  font-weight: 600;
+}
+
+.item-row.done .item-title {
+  text-decoration: line-through;
+  color: var(--muted);
+}
+
+.item-sub {
+  font-size: 0.8rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
 
 /* カレンダー */
 .cal-head {
@@ -375,13 +306,13 @@ input, select {
 .cal-grid {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
-  border-top: 1px solid var(--line-soft);
-  border-left: 1px solid var(--line-soft);
+  border-top: 1px solid var(--line);
+  border-left: 1px solid var(--line);
 }
 
 .cal-dow, .cal-day {
-  border-right: 1px solid var(--line-soft);
-  border-bottom: 1px solid var(--line-soft);
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
   background: var(--surface);
   color: var(--text);
 }
@@ -406,12 +337,25 @@ input, select {
   font-variant-numeric: tabular-nums;
 }
 
-.cal-day.empty { background: var(--bg); cursor: default; }
-.cal-day.has-checkin { background: var(--done-bg); }
-.cal-day.selected { box-shadow: inset 0 0 0 2px var(--ink); }
-.cal-mark { font-size: 0.7rem; color: var(--muted); }
+.cal-day.empty {
+  background: var(--bg);
+  cursor: default;
+}
 
-/* 下部固定ナビ（4タブ・選択中を丸で囲む） */
+.cal-day.has-checkin {
+  background: var(--done-bg);
+}
+
+.cal-day.selected {
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+
+.cal-mark {
+  font-size: 0.7rem;
+  color: var(--muted);
+}
+
+/* 下部固定ナビ（選択中を丸で囲む） */
 .bottom-nav {
   position: fixed;
   left: 0;
@@ -423,7 +367,7 @@ input, select {
   gap: 6px;
   padding: 8px 12px calc(10px + env(safe-area-inset-bottom));
   background: var(--surface);
-  border-top: 1px solid var(--line-soft);
+  border-top: 1px solid var(--line);
   z-index: 100;
 }
 

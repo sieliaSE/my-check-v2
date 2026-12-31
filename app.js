@@ -9,7 +9,7 @@ import {
   saveState,
   calculateStreak,
   exportStateJson
-} from './storage.js?v=20261231c';
+} from './storage.js?v=20261231d';
 
 document.addEventListener('gesturestart', (e) => e.preventDefault(), { passive: false });
 document.addEventListener('gesturechange', (e) => e.preventDefault(), { passive: false });
