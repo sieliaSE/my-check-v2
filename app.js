@@ -9,7 +9,7 @@ import {
   saveState,
   calculateStreak,
   exportStateJson
-} from './storage.js?v=20261231b';
+} from './storage.js?v=20261231';
 
 // iOS Safari などのピンチズーム抑止
 document.addEventListener('gesturestart', (e) => e.preventDefault(), { passive: false });
@@ -21,8 +21,6 @@ let currentTab = 'home';
 let calYear = new Date().getFullYear();
 let calMonth = new Date().getMonth();
 let selectedDateKey = getDateKey(0);
-let selectedExercise = state.exercises[0] || '';
-let isPickerEditMode = false;
 
 const el = {
   themeToggle: document.getElementById('themeToggle'),
@@ -43,16 +41,7 @@ const el = {
   weekdayProgress: document.getElementById('weekdayProgress'),
   todayWeekdaySummary: document.getElementById('todayWeekdaySummary'),
   recordDate: document.getElementById('recordDate'),
-  exerciseTrigger: document.getElementById('exerciseTrigger'),
-  selectedExerciseText: document.getElementById('selectedExerciseText'),
-  exercisePickerBackdrop: document.getElementById('exercisePickerBackdrop'),
-  exercisePickerSheet: document.getElementById('exercisePickerSheet'),
-  closePickerBtn: document.getElementById('closePickerBtn'),
-  toggleEditPickerBtn: document.getElementById('toggleEditPickerBtn'),
-  pickerSelectView: document.getElementById('pickerSelectView'),
-  pickerEditView: document.getElementById('pickerEditView'),
-  exercisePickerList: document.getElementById('exercisePickerList'),
-  exerciseManageList: document.getElementById('exerciseManageList'),
+  exerciseSelect: document.getElementById('exerciseSelect'),
   newExerciseInput: document.getElementById('newExerciseInput'),
   addExerciseBtn: document.getElementById('addExerciseBtn'),
   repsInput: document.getElementById('repsInput'),
@@ -75,13 +64,6 @@ const el = {
   importBtn: document.getElementById('importBtn'),
   importFile: document.getElementById('importFile')
 };
-
-function syncSelectedExercise() {
-  if (!state.exercises.includes(selectedExercise)) {
-    selectedExercise = state.exercises[0] || '';
-  }
-  el.selectedExerciseText.textContent = selectedExercise || '内容を選択';
-}
 
 function formatMetricLabel(value, unit) {
   return value === null || value === undefined ? '-' : `${value}${unit}`;
@@ -114,7 +96,6 @@ function applyTheme() {
 }
 
 function switchTab(tab) {
-  closeExercisePicker();
   currentTab = tab;
   el.navTabs.forEach(btn => btn.classList.toggle('active', btn.dataset.tab === tab));
   Object.entries(el.panels).forEach(([key, panel]) => {
@@ -123,89 +104,16 @@ function switchTab(tab) {
   renderAll();
 }
 
-function openExercisePicker() {
-  isPickerEditMode = false;
-  el.exercisePickerBackdrop.hidden = false;
-  el.exercisePickerSheet.hidden = false;
-  el.exerciseTrigger.setAttribute('aria-expanded', 'true');
-  renderExercisePicker();
-}
-
-function closeExercisePicker() {
-  el.exercisePickerBackdrop.hidden = true;
-  el.exercisePickerSheet.hidden = true;
-  el.exerciseTrigger.setAttribute('aria-expanded', 'false');
-}
-
-function renderExercisePicker() {
-  syncSelectedExercise();
-  el.pickerSelectView.hidden = isPickerEditMode;
-  el.pickerEditView.hidden = !isPickerEditMode;
-  el.toggleEditPickerBtn.textContent = isPickerEditMode ? '選択に戻る' : '追加 / 編集';
-
-  // 通常選択リスト（選択中を丸で囲む）
-  el.exercisePickerList.innerHTML = '';
+function renderExerciseSelect() {
+  const prev = el.exerciseSelect.value;
+  el.exerciseSelect.innerHTML = '';
   state.exercises.forEach(name => {
-    const li = document.createElement('li');
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = `picker-item-btn ${name === selectedExercise ? 'selected' : ''}`;
-    btn.textContent = name;
-    btn.addEventListener('click', () => {
-      selectedExercise = name;
-      syncSelectedExercise();
-      closeExercisePicker();
-    });
-    li.appendChild(btn);
-    el.exercisePickerList.appendChild(li);
+    const opt = document.createElement('option');
+    opt.value = name;
+    opt.textContent = name;
+    el.exerciseSelect.appendChild(opt);
   });
-
-  // 追加 / 編集リスト
-  el.exerciseManageList.innerHTML = '';
-  if (state.exercises.length === 0) {
-    el.exerciseManageList.innerHTML = '<li class="item-row"><span class="meta">種目なし</span></li>';
-    return;
-  }
-
-  state.exercises.forEach((name, idx) => {
-    const li = document.createElement('li');
-    li.className = 'item-row';
-    li.innerHTML = `
-      <span class="item-title">${escapeHtml(name)}</span>
-      <div class="row" style="gap:4px;">
-        <button type="button" class="btn edit-name-btn">編集</button>
-        <button type="button" class="btn btn-danger del-name-btn">削除</button>
-      </div>
-    `;
-
-    li.querySelector('.edit-name-btn').addEventListener('click', () => {
-      const next = prompt('種目名を変更', name);
-      if (!next) return;
-      const trimmed = next.trim();
-      if (!trimmed) return;
-      if (state.exercises.includes(trimmed) && trimmed !== name) {
-        alert('同じ名前がすでにあります。');
-        return;
-      }
-      state.exercises[idx] = trimmed;
-      if (selectedExercise === name) selectedExercise = trimmed;
-      saveState(state);
-      renderExercisePicker();
-    });
-
-    li.querySelector('.del-name-btn').addEventListener('click', () => {
-      if (state.exercises.length <= 1) {
-        alert('最低1つは残してください。');
-        return;
-      }
-      state.exercises.splice(idx, 1);
-      syncSelectedExercise();
-      saveState(state);
-      renderExercisePicker();
-    });
-
-    el.exerciseManageList.appendChild(li);
-  });
+  if (state.exercises.includes(prev)) el.exerciseSelect.value = prev;
 }
 
 function toggleDateLogDone(dateKey, entryId) {
@@ -341,7 +249,7 @@ function renderHome() {
 
 function renderRecord() {
   if (!el.recordDate.value) el.recordDate.value = getDateKey(0);
-  syncSelectedExercise();
+  renderExerciseSelect();
   renderWeekdayLogs();
   renderLogsInto(el.recordLogs, el.recordDate.value, { allowDelete: true });
 }
@@ -436,25 +344,16 @@ el.checkinBtn.addEventListener('click', () => {
   renderAll();
 });
 
-el.exerciseTrigger.addEventListener('click', openExercisePicker);
-el.exercisePickerBackdrop.addEventListener('click', closeExercisePicker);
-el.closePickerBtn.addEventListener('click', closeExercisePicker);
-el.toggleEditPickerBtn.addEventListener('click', () => {
-  isPickerEditMode = !isPickerEditMode;
-  renderExercisePicker();
-});
-
 el.addExerciseBtn.addEventListener('click', () => {
   const name = el.newExerciseInput.value.trim();
   if (!name) return;
   if (!state.exercises.includes(name)) {
     state.exercises.push(name);
-    selectedExercise = name;
     saveState(state);
   }
   el.newExerciseInput.value = '';
-  syncSelectedExercise();
-  renderExercisePicker();
+  renderExerciseSelect();
+  el.exerciseSelect.value = name;
 });
 
 el.recordDate.addEventListener('change', () => {
@@ -468,7 +367,7 @@ el.weekdaySelect.addEventListener('change', () => {
 el.addWeekdayItemBtn.addEventListener('click', () => {
   const weekday = Number(el.weekdaySelect.value);
   const entry = normalizeLogEntry({
-    name: selectedExercise || '未設定種目',
+    name: el.exerciseSelect.value,
     reps: normalizeNullableInt(el.repsInput.value),
     sets: normalizeNullableInt(el.setsInput.value),
     seconds: normalizeNullableInt(el.secondsInput.value),
@@ -503,7 +402,7 @@ el.logForm.addEventListener('submit', (e) => {
   e.preventDefault();
   const dateKey = el.recordDate.value || getDateKey(0);
   const entry = normalizeLogEntry({
-    name: selectedExercise || '未設定種目',
+    name: el.exerciseSelect.value,
     reps: normalizeNullableInt(el.repsInput.value),
     sets: normalizeNullableInt(el.setsInput.value),
     seconds: normalizeNullableInt(el.secondsInput.value),
@@ -570,7 +469,6 @@ el.importFile.addEventListener('change', async (e) => {
       logs: normalizedLogs,
       weekdayPlans: normalizedWeekdayPlans
     };
-    syncSelectedExercise();
     saveState(state);
     renderAll();
   } catch {
