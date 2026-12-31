@@ -9,7 +9,12 @@ import {
   saveState,
   calculateStreak,
   exportStateJson
-} from './storage.js?v=20261230d';
+} from './storage.js?v=20261231';
+
+// iOS Safari などのピンチズーム抑止
+document.addEventListener('gesturestart', (e) => e.preventDefault(), { passive: false });
+document.addEventListener('gesturechange', (e) => e.preventDefault(), { passive: false });
+document.addEventListener('gestureend', (e) => e.preventDefault(), { passive: false });
 
 let state = loadState();
 let currentTab = 'home';
@@ -23,7 +28,8 @@ const el = {
   panels: {
     home: document.getElementById('panel-home'),
     record: document.getElementById('panel-record'),
-    calendar: document.getElementById('panel-calendar')
+    calendar: document.getElementById('panel-calendar'),
+    settings: document.getElementById('panel-settings')
   },
   streakCount: document.getElementById('streakCount'),
   todayDateBadge: document.getElementById('todayDateBadge'),
@@ -130,6 +136,10 @@ function toggleWeekdayDone(weekday, entryId) {
   renderAll();
 }
 
+function renderDoneButton(done) {
+  return `<button type="button" class="btn-x ${done ? 'is-done' : ''}" title="完了切替">${done ? '✓' : '×'}</button>`;
+}
+
 function renderLogsInto(targetEl, dateKey, { allowDelete = true } = {}) {
   const list = (state.logs[dateKey] || []).map(normalizeLogEntry);
   targetEl.innerHTML = '';
@@ -143,7 +153,7 @@ function renderLogsInto(targetEl, dateKey, { allowDelete = true } = {}) {
     li.className = `item-row ${entry.done ? 'done' : ''}`;
     li.innerHTML = `
       <div class="item-left">
-        <button type="button" class="btn-x ${entry.done ? 'is-done' : ''}" title="完了切替">✕</button>
+        ${renderDoneButton(entry.done)}
         <div>
           <div class="item-title">${escapeHtml(entry.name)}</div>
           <div class="item-sub">${formatEntrySummary(entry)}</div>
@@ -181,7 +191,7 @@ function renderWeekdayLogs() {
     li.className = `item-row ${entry.done ? 'done' : ''}`;
     li.innerHTML = `
       <div class="item-left">
-        <button type="button" class="btn-x ${entry.done ? 'is-done' : ''}" title="完了切替">✕</button>
+        ${renderDoneButton(entry.done)}
         <div>
           <div class="item-title">${escapeHtml(entry.name)}</div>
           <div class="item-sub">${formatEntrySummary(entry)}</div>
@@ -225,7 +235,7 @@ function renderHome() {
     li.className = `item-row ${entry.done ? 'done' : ''}`;
     li.innerHTML = `
       <div class="item-left">
-        <button type="button" class="btn-x ${entry.done ? 'is-done' : ''}" title="完了切替">✕</button>
+        ${renderDoneButton(entry.done)}
         <div>
           <div class="item-title">${escapeHtml(entry.name)}</div>
           <div class="item-sub">${formatEntrySummary(entry)}</div>

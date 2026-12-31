@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>筋トレトラッカー</title>
   <link rel="icon" type="image/png" sizes="192x192" href="./fitness_app_icon_192x192.png">
   <link rel="apple-touch-icon" sizes="192x192" href="./fitness_app_icon_192x192.png">
@@ -11,22 +11,11 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="筋トレ">
-  <link rel="stylesheet" href="./styles.css?v=20261230e">
+  <link rel="stylesheet" href="./styles.css?v=20261231">
 </head>
 <body>
   <div class="container">
-    <header>
-      <h1>筋トレトラッカー</h1>
-      <button type="button" class="btn" id="themeToggle">暗くする</button>
-    </header>
-
-    <nav class="nav-tabs">
-      <button type="button" class="nav-tab active" data-tab="home">ホーム</button>
-      <button type="button" class="nav-tab" data-tab="record">記録</button>
-      <button type="button" class="nav-tab" data-tab="calendar">カレンダー</button>
-    </nav>
-
-    <!-- ホーム：連続日数・1日1回チェックイン・曜日の記録 -->
+    <!-- ホーム：連続ログイン＋今日の曜日の記録 -->
     <section class="panel active" id="panel-home">
       <div class="block streak-line">
         <div>
@@ -47,23 +36,12 @@
         </div>
       </div>
 
-      <div class="block">
+      <div class="block home-record-block">
         <div class="block-head">
           <h2><span id="todayWeekdayLabel"></span>曜日の記録</h2>
           <span class="meta" id="weekdayProgress">0 / 0</span>
         </div>
         <div id="todayWeekdaySummary"></div>
-      </div>
-
-      <div class="block">
-        <div class="block-head">
-          <h2>バックアップ</h2>
-        </div>
-        <div class="row">
-          <button type="button" class="btn" id="exportBtn">JSON書き出し</button>
-          <button type="button" class="btn" id="importBtn">JSON読み込み</button>
-          <input type="file" id="importFile" accept="application/json,.json" hidden>
-        </div>
       </div>
     </section>
 
@@ -145,8 +123,40 @@
         <div id="selectedDayDetail"></div>
       </div>
     </section>
+
+    <!-- 設定 -->
+    <section class="panel" id="panel-settings">
+      <div class="block">
+        <div class="block-head">
+          <h2>表示</h2>
+        </div>
+        <div class="row" style="justify-content:space-between;">
+          <span class="meta">テーマ切り替え</span>
+          <button type="button" class="btn" id="themeToggle">暗くする</button>
+        </div>
+      </div>
+
+      <div class="block">
+        <div class="block-head">
+          <h2>バックアップ</h2>
+        </div>
+        <div class="row">
+          <button type="button" class="btn" id="exportBtn">JSON書き出し</button>
+          <button type="button" class="btn" id="importBtn">JSON読み込み</button>
+          <input type="file" id="importFile" accept="application/json,.json" hidden>
+        </div>
+      </div>
+    </section>
   </div>
 
-  <script type="module" src="./app.js?v=20261230e"></script>
+  <!-- 下部固定ナビゲーション -->
+  <nav class="bottom-nav" aria-label="メインナビゲーション">
+    <button type="button" class="nav-tab active" data-tab="home">ホーム</button>
+    <button type="button" class="nav-tab" data-tab="record">記録</button>
+    <button type="button" class="nav-tab" data-tab="calendar">カレンダー</button>
+    <button type="button" class="nav-tab" data-tab="settings">設定</button>
+  </nav>
+
+  <script type="module" src="./app.js?v=20261231"></script>
 </body>
 </html>

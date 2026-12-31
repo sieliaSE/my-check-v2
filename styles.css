@@ -24,37 +24,29 @@
   --danger: #d96b6b;
 }
 
-* { box-sizing: border-box; }
+* {
+  box-sizing: border-box;
+  touch-action: manipulation;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  overflow-x: hidden;
+}
 
 body {
-  margin: 0;
-  padding: env(safe-area-inset-top) 14px env(safe-area-inset-bottom);
+  padding: max(12px, env(safe-area-inset-top)) 14px calc(86px + env(safe-area-inset-bottom));
   font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", -apple-system, sans-serif;
   background: var(--bg);
   color: var(--text);
   line-height: 1.5;
+  -webkit-text-size-adjust: 100%;
 }
 
 .container {
   max-width: 540px;
   margin: 0 auto;
-  padding: 16px 0 48px;
-}
-
-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  border-bottom: 1px solid var(--line);
-  padding-bottom: 10px;
-  margin-bottom: 12px;
-}
-
-h1 {
-  font-size: 1.15rem;
-  font-weight: 700;
-  margin: 0;
-  letter-spacing: 0.02em;
 }
 
 h2 {
@@ -90,14 +82,14 @@ h2 {
 }
 
 .btn-x {
-  width: 30px;
-  height: 30px;
+  width: 32px;
+  height: 32px;
   padding: 0;
   border: 1px solid var(--line);
   border-radius: 4px;
   background: var(--surface);
   color: var(--muted);
-  font-size: 0.9rem;
+  font-size: 0.95rem;
   font-weight: 700;
   cursor: pointer;
   flex-shrink: 0;
@@ -109,30 +101,6 @@ h2 {
   color: var(--done-line);
 }
 
-.nav-tabs {
-  display: flex;
-  border-bottom: 1px solid var(--line);
-  margin-bottom: 14px;
-  gap: 16px;
-}
-
-.nav-tab {
-  border: 0;
-  border-bottom: 2px solid transparent;
-  background: transparent;
-  color: var(--muted);
-  padding: 8px 2px;
-  font-size: 0.9rem;
-  cursor: pointer;
-  margin-bottom: -1px;
-}
-
-.nav-tab.active {
-  color: var(--text);
-  border-bottom-color: var(--ink);
-  font-weight: 700;
-}
-
 .panel { display: none; }
 .panel.active { display: block; }
 
@@ -142,6 +110,10 @@ h2 {
   border-radius: 4px;
   padding: 12px 14px;
   margin-bottom: 12px;
+}
+
+.home-record-block {
+  min-height: 60vh;
 }
 
 .block-head {
@@ -161,7 +133,7 @@ h2 {
 
 input, select {
   padding: 8px 10px;
-  font-size: 0.9rem;
+  font-size: 16px; /* iOSの入力時自動ズーム防止 */
   border: 1px solid var(--line);
   border-radius: 4px;
   background: var(--bg);
@@ -285,4 +257,39 @@ input, select {
 .cal-mark {
   font-size: 0.7rem;
   color: var(--muted);
+}
+
+/* 下部固定ナビ（選択中を丸で囲む） */
+.bottom-nav {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px calc(10px + env(safe-area-inset-bottom));
+  background: var(--surface);
+  border-top: 1px solid var(--line);
+  z-index: 100;
+}
+
+.nav-tab {
+  border: 1.5px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  padding: 8px 4px;
+  border-radius: 999px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.nav-tab.active {
+  color: var(--text);
+  border-color: var(--ink);
+  background: var(--surface-2);
+  font-weight: 700;
 }
