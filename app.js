@@ -23,6 +23,13 @@ function showFatalError(err) {
   document.body.prepend(box);
 }
 
+function getWeekdayFromDateKey(dateKey) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dateKey || ''));
+  if (!match) return getWeekdayIndex(0);
+  const d = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+  return Number.isNaN(d.getTime()) ? getWeekdayIndex(0) : d.getDay();
+}
+
 let state = loadState();
 let currentTab = 'home';
 let calYear = new Date().getFullYear();
@@ -71,7 +78,6 @@ const el = {
   saveWeekdayFromDateBtn: document.getElementById('saveWeekdayFromDateBtn'),
   addWeekdayItemBtn: document.getElementById('addWeekdayItemBtn'),
   weekdayLogs: document.getElementById('weekdayLogs'),
-  recordLogs: document.getElementById('recordLogs'),
   calTitle: document.getElementById('calTitle'),
   prevMonthBtn: document.getElementById('prevMonthBtn'),
   nextMonthBtn: document.getElementById('nextMonthBtn'),
@@ -342,7 +348,6 @@ function renderRecord() {
   syncSelectedExercise();
   if (isPickerOpen) renderExercisePicker();
   renderWeekdayLogs();
-  renderLogsInto(el.recordLogs, el.recordDate?.value || getDateKey(0), { allowDelete: true });
 }
 
 function renderCalendar() {
@@ -451,7 +456,10 @@ el.addExerciseBtn?.addEventListener('click', () => {
 });
 
 el.recordDate?.addEventListener('change', () => {
-  renderLogsInto(el.recordLogs, el.recordDate.value, { allowDelete: true });
+  if (el.weekdaySelect) {
+    el.weekdaySelect.value = String(getWeekdayFromDateKey(el.recordDate.value));
+  }
+  renderWeekdayLogs();
 });
 
 el.weekdaySelect?.addEventListener('change', renderWeekdayLogs);
@@ -493,16 +501,23 @@ el.saveWeekdayFromDateBtn?.addEventListener('click', () => {
 el.logForm?.addEventListener('submit', (e) => {
   e.preventDefault();
   const dateKey = el.recordDate?.value || getDateKey(0);
-  const entry = normalizeLogEntry({
+  const weekday = getWeekdayFromDateKey(dateKey);
+  const baseEntry = {
     name: selectedExercise || '未設定種目',
     reps: normalizeNullableInt(el.repsInput?.value),
     sets: normalizeNullableInt(el.setsInput?.value),
     seconds: normalizeNullableInt(el.secondsInput?.value),
     note: el.noteInput?.value.trim() || '',
     done: false
-  });
+  };
+
   if (!state.logs[dateKey]) state.logs[dateKey] = [];
-  state.logs[dateKey].push(entry);
+  state.logs[dateKey].push(normalizeLogEntry(baseEntry));
+
+  if (!state.weekdayPlans) state.weekdayPlans = createEmptyWeekdayPlans();
+  state.weekdayPlans[weekday] = [...(state.weekdayPlans[weekday] || []), cloneEntry(baseEntry, false)];
+
+  if (el.weekdaySelect) el.weekdaySelect.value = String(weekday);
   if (el.repsInput) el.repsInput.value = '';
   if (el.setsInput) el.setsInput.value = '';
   if (el.secondsInput) el.secondsInput.value = '';

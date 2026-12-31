@@ -11,7 +11,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="筋トレ">
-  <link rel="stylesheet" href="./styles.css?v=20261231d">
+  <link rel="stylesheet" href="./styles.css?v=20261231e">
 </head>
 <body>
   <div class="container">
@@ -71,7 +71,7 @@
         <div class="block-head">
           <h2>筋トレ記録</h2>
         </div>
-        <p class="meta" style="margin:0 0 8px;">回数・セット・秒数は 0 または空欄でも保存できます。</p>
+        <p class="meta" style="margin:0 0 8px;">回数・セット・秒数は 0 または空欄でも保存できます。保存すると該当曜日にも追加されます。</p>
         <form id="logForm">
           <div class="row" style="margin-bottom:8px;">
             <input type="date" id="recordDate" aria-label="日付">
@@ -89,7 +89,9 @@
           </div>
           <div class="row" style="margin-bottom:10px;">
             <input type="text" id="noteInput" class="grow" placeholder="メモ（任意）">
-            <button type="submit" class="btn btn-dark">保存</button>
+          </div>
+          <div class="row">
+            <button type="submit" class="btn btn-dark" style="width:100%;">保存</button>
           </div>
         </form>
 
@@ -112,13 +114,6 @@
             <ul class="item-list" id="exerciseManageList"></ul>
           </div>
         </div>
-      </div>
-
-      <div class="block">
-        <div class="block-head">
-          <h2>選択日の記録</h2>
-        </div>
-        <ul class="item-list" id="recordLogs"></ul>
       </div>
     </section>
 
@@ -174,6 +169,6 @@
     <button type="button" class="nav-tab" data-tab="settings">設定</button>
   </nav>
 
-  <script type="module" src="./app.js?v=20261231d"></script>
+  <script type="module" src="./app.js?v=20261231e"></script>
 </body>
 </html>
