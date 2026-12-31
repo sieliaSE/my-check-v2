@@ -10,7 +10,7 @@ export function getDateKey(offsetDays = 0, baseDate = new Date()) {
 
 export function getWeekdayIndex(offsetDays = 0, baseDate = new Date()) {
   const d = new Date(baseDate.getFullYear(), baseDate.getMonth(), baseDate.getDate() + offsetDays);
-  return d.getDay(); // 0:日, 1:月, 2:火, 3:水, 4:木, 5:金, 6:土
+  return d.getDay();
 }
 
 export function getWeekdayLabel(weekdayIndex) {
@@ -43,7 +43,7 @@ export function createEmptyWeekdayPlans() {
 
 export function createDefaultState() {
   return {
-    theme: window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light',
+    theme: window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light',
     exercises: ['腕立て伏せ', 'ワイドプッシュアップ', 'プランク', '腹筋'],
     checkIns: {},
     logs: {},

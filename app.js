@@ -9,18 +9,28 @@ import {
   saveState,
   calculateStreak,
   exportStateJson
-} from './storage.js?v=20261231';
+} from './storage.js?v=20261231c';
 
-// iOS Safari などのピンチズーム抑止
 document.addEventListener('gesturestart', (e) => e.preventDefault(), { passive: false });
 document.addEventListener('gesturechange', (e) => e.preventDefault(), { passive: false });
 document.addEventListener('gestureend', (e) => e.preventDefault(), { passive: false });
+
+function showFatalError(err) {
+  console.error(err);
+  const box = document.createElement('pre');
+  box.style.cssText = 'padding:12px;margin:12px;border:1.5px solid #9e2a2b;background:#fff5f5;color:#9e2a2b;white-space:pre-wrap;font-size:12px;';
+  box.textContent = `表示エラー:\n${err?.stack || err?.message || String(err)}`;
+  document.body.prepend(box);
+}
 
 let state = loadState();
 let currentTab = 'home';
 let calYear = new Date().getFullYear();
 let calMonth = new Date().getMonth();
 let selectedDateKey = getDateKey(0);
+let selectedExercise = state.exercises[0] || '';
+let isPickerOpen = false;
+let isPickerEditMode = false;
 
 const el = {
   themeToggle: document.getElementById('themeToggle'),
@@ -41,7 +51,15 @@ const el = {
   weekdayProgress: document.getElementById('weekdayProgress'),
   todayWeekdaySummary: document.getElementById('todayWeekdaySummary'),
   recordDate: document.getElementById('recordDate'),
-  exerciseSelect: document.getElementById('exerciseSelect'),
+  exerciseTrigger: document.getElementById('exerciseTrigger'),
+  selectedExerciseText: document.getElementById('selectedExerciseText'),
+  exercisePickerPanel: document.getElementById('exercisePickerPanel'),
+  closePickerBtn: document.getElementById('closePickerBtn'),
+  toggleEditPickerBtn: document.getElementById('toggleEditPickerBtn'),
+  pickerSelectView: document.getElementById('pickerSelectView'),
+  pickerEditView: document.getElementById('pickerEditView'),
+  exercisePickerList: document.getElementById('exercisePickerList'),
+  exerciseManageList: document.getElementById('exerciseManageList'),
   newExerciseInput: document.getElementById('newExerciseInput'),
   addExerciseBtn: document.getElementById('addExerciseBtn'),
   repsInput: document.getElementById('repsInput'),
@@ -64,6 +82,26 @@ const el = {
   importBtn: document.getElementById('importBtn'),
   importFile: document.getElementById('importFile')
 };
+
+function escapeHtml(str) {
+  return String(str)
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;');
+}
+
+function syncSelectedExercise() {
+  if (!Array.isArray(state.exercises) || state.exercises.length === 0) {
+    state.exercises = ['腕立て伏せ'];
+  }
+  if (!state.exercises.includes(selectedExercise)) {
+    selectedExercise = state.exercises[0];
+  }
+  if (el.selectedExerciseText) {
+    el.selectedExerciseText.textContent = selectedExercise || '内容';
+  }
+}
 
 function formatMetricLabel(value, unit) {
   return value === null || value === undefined ? '-' : `${value}${unit}`;
@@ -90,35 +128,95 @@ function cloneEntry(rawEntry, done = false) {
 
 function applyTheme() {
   document.documentElement.setAttribute('data-theme', state.theme);
-  el.themeToggle.textContent = state.theme === 'dark' ? '明るくする' : '暗くする';
+  if (el.themeToggle) {
+    el.themeToggle.textContent = state.theme === 'dark' ? '明るくする' : '暗くする';
+  }
   const meta = document.getElementById('themeColorMeta');
   if (meta) meta.content = state.theme === 'dark' ? '#141413' : '#f4f3ef';
 }
 
-function switchTab(tab) {
-  currentTab = tab;
-  el.navTabs.forEach(btn => btn.classList.toggle('active', btn.dataset.tab === tab));
-  Object.entries(el.panels).forEach(([key, panel]) => {
-    panel.classList.toggle('active', key === tab);
-  });
-  renderAll();
+function setPickerOpen(open) {
+  isPickerOpen = open;
+  if (!open) isPickerEditMode = false;
+  if (el.exercisePickerPanel) el.exercisePickerPanel.hidden = !isPickerOpen;
+  if (el.exerciseTrigger) el.exerciseTrigger.setAttribute('aria-expanded', String(isPickerOpen));
+  if (isPickerOpen) renderExercisePicker();
 }
 
-function renderExerciseSelect() {
-  const prev = el.exerciseSelect.value;
-  el.exerciseSelect.innerHTML = '';
-  state.exercises.forEach(name => {
-    const opt = document.createElement('option');
-    opt.value = name;
-    opt.textContent = name;
-    el.exerciseSelect.appendChild(opt);
-  });
-  if (state.exercises.includes(prev)) el.exerciseSelect.value = prev;
+function renderExercisePicker() {
+  syncSelectedExercise();
+  if (el.pickerSelectView) el.pickerSelectView.hidden = isPickerEditMode;
+  if (el.pickerEditView) el.pickerEditView.hidden = !isPickerEditMode;
+  if (el.toggleEditPickerBtn) {
+    el.toggleEditPickerBtn.textContent = isPickerEditMode ? '選択に戻る' : '追加 / 編集';
+  }
+
+  if (el.exercisePickerList) {
+    el.exercisePickerList.innerHTML = '';
+    state.exercises.forEach((name) => {
+      const li = document.createElement('li');
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `picker-option ${name === selectedExercise ? 'is-selected' : ''}`;
+      btn.textContent = name;
+      btn.addEventListener('click', () => {
+        selectedExercise = name;
+        syncSelectedExercise();
+        setPickerOpen(false);
+      });
+      li.appendChild(btn);
+      el.exercisePickerList.appendChild(li);
+    });
+  }
+
+  if (el.exerciseManageList) {
+    el.exerciseManageList.innerHTML = '';
+    state.exercises.forEach((name, idx) => {
+      const li = document.createElement('li');
+      li.className = 'item-row';
+      li.innerHTML = `
+        <span class="item-title">${escapeHtml(name)}</span>
+        <div class="row" style="gap:4px;">
+          <button type="button" class="btn edit-name-btn">編集</button>
+          <button type="button" class="btn btn-danger del-name-btn">削除</button>
+        </div>
+      `;
+      li.querySelector('.edit-name-btn')?.addEventListener('click', () => {
+        const next = prompt('種目名を変更', name);
+        if (!next) return;
+        const trimmed = next.trim();
+        if (!trimmed) return;
+        if (state.exercises.includes(trimmed) && trimmed !== name) {
+          alert('同じ名前がすでにあります。');
+          return;
+        }
+        state.exercises[idx] = trimmed;
+        if (selectedExercise === name) selectedExercise = trimmed;
+        saveState(state);
+        renderExercisePicker();
+      });
+      li.querySelector('.del-name-btn')?.addEventListener('click', () => {
+        if (state.exercises.length <= 1) {
+          alert('最低1つは残してください。');
+          return;
+        }
+        state.exercises.splice(idx, 1);
+        syncSelectedExercise();
+        saveState(state);
+        renderExercisePicker();
+      });
+      el.exerciseManageList.appendChild(li);
+    });
+  }
+}
+
+function renderDoneButton(done) {
+  return `<button type="button" class="btn-x ${done ? 'is-done' : ''}" title="完了切替">${done ? '✓' : '×'}</button>`;
 }
 
 function toggleDateLogDone(dateKey, entryId) {
   const list = state.logs[dateKey] || [];
-  state.logs[dateKey] = list.map(raw => {
+  state.logs[dateKey] = list.map((raw) => {
     const item = normalizeLogEntry(raw);
     return item.id === entryId ? { ...item, done: !item.done } : item;
   });
@@ -128,7 +226,7 @@ function toggleDateLogDone(dateKey, entryId) {
 
 function toggleWeekdayDone(weekday, entryId) {
   const list = state.weekdayPlans?.[weekday] || [];
-  state.weekdayPlans[weekday] = list.map(raw => {
+  state.weekdayPlans[weekday] = list.map((raw) => {
     const item = normalizeLogEntry(raw);
     return item.id === entryId ? { ...item, done: !item.done } : item;
   });
@@ -136,19 +234,15 @@ function toggleWeekdayDone(weekday, entryId) {
   renderAll();
 }
 
-function renderDoneButton(done) {
-  return `<button type="button" class="btn-x ${done ? 'is-done' : ''}" title="完了切替">${done ? '✓' : '×'}</button>`;
-}
-
 function renderLogsInto(targetEl, dateKey, { allowDelete = true } = {}) {
+  if (!targetEl) return;
   const list = (state.logs[dateKey] || []).map(normalizeLogEntry);
   targetEl.innerHTML = '';
   if (list.length === 0) {
     targetEl.innerHTML = '<li class="item-row"><span class="meta">記録なし</span></li>';
     return;
   }
-
-  list.forEach(entry => {
+  list.forEach((entry) => {
     const li = document.createElement('li');
     li.className = `item-row ${entry.done ? 'done' : ''}`;
     li.innerHTML = `
@@ -161,12 +255,10 @@ function renderLogsInto(targetEl, dateKey, { allowDelete = true } = {}) {
       </div>
       ${allowDelete ? '<button type="button" class="btn btn-danger">削除</button>' : ''}
     `;
-
-    li.querySelector('.btn-x').addEventListener('click', () => toggleDateLogDone(dateKey, entry.id));
-
+    li.querySelector('.btn-x')?.addEventListener('click', () => toggleDateLogDone(dateKey, entry.id));
     if (allowDelete) {
-      li.querySelector('.btn-danger').addEventListener('click', () => {
-        state.logs[dateKey] = (state.logs[dateKey] || []).filter(x => x.id !== entry.id);
+      li.querySelector('.btn-danger')?.addEventListener('click', () => {
+        state.logs[dateKey] = (state.logs[dateKey] || []).filter((x) => x.id !== entry.id);
         if (state.logs[dateKey].length === 0) delete state.logs[dateKey];
         saveState(state);
         renderAll();
@@ -177,16 +269,15 @@ function renderLogsInto(targetEl, dateKey, { allowDelete = true } = {}) {
 }
 
 function renderWeekdayLogs() {
+  if (!el.weekdayLogs || !el.weekdaySelect) return;
   const weekday = Number(el.weekdaySelect.value);
   const list = (state.weekdayPlans?.[weekday] || []).map(normalizeLogEntry);
   el.weekdayLogs.innerHTML = '';
-
   if (list.length === 0) {
     el.weekdayLogs.innerHTML = '<li class="item-row"><span class="meta">この曜日の記録なし</span></li>';
     return;
   }
-
-  list.forEach(entry => {
+  list.forEach((entry) => {
     const li = document.createElement('li');
     li.className = `item-row ${entry.done ? 'done' : ''}`;
     li.innerHTML = `
@@ -199,9 +290,9 @@ function renderWeekdayLogs() {
       </div>
       <button type="button" class="btn btn-danger">削除</button>
     `;
-    li.querySelector('.btn-x').addEventListener('click', () => toggleWeekdayDone(weekday, entry.id));
-    li.querySelector('.btn-danger').addEventListener('click', () => {
-      state.weekdayPlans[weekday] = (state.weekdayPlans[weekday] || []).filter(x => x.id !== entry.id);
+    li.querySelector('.btn-x')?.addEventListener('click', () => toggleWeekdayDone(weekday, entry.id));
+    li.querySelector('.btn-danger')?.addEventListener('click', () => {
+      state.weekdayPlans[weekday] = (state.weekdayPlans[weekday] || []).filter((x) => x.id !== entry.id);
       saveState(state);
       renderAll();
     });
@@ -213,24 +304,23 @@ function renderHome() {
   const todayKey = getDateKey(0);
   const todayWeekday = getWeekdayIndex(0);
 
-  el.todayDateBadge.textContent = `${todayKey} (${getWeekdayLabel(todayWeekday)})`;
-  el.streakCount.textContent = String(calculateStreak(state.checkIns));
-
-  el.checkinCard.style.display = state.checkIns[todayKey] ? 'none' : '';
+  if (el.todayDateBadge) el.todayDateBadge.textContent = `${todayKey} (${getWeekdayLabel(todayWeekday)})`;
+  if (el.streakCount) el.streakCount.textContent = String(calculateStreak(state.checkIns));
+  if (el.checkinCard) el.checkinCard.style.display = state.checkIns[todayKey] ? 'none' : '';
 
   const weekdayPlan = (state.weekdayPlans?.[todayWeekday] || []).map(normalizeLogEntry);
-  el.todayWeekdayLabel.textContent = getWeekdayLabel(todayWeekday);
-  const doneCount = weekdayPlan.filter(x => x.done).length;
-  el.weekdayProgress.textContent = `${doneCount} / ${weekdayPlan.length}`;
+  if (el.todayWeekdayLabel) el.todayWeekdayLabel.textContent = getWeekdayLabel(todayWeekday);
+  const doneCount = weekdayPlan.filter((x) => x.done).length;
+  if (el.weekdayProgress) el.weekdayProgress.textContent = `${doneCount} / ${weekdayPlan.length}`;
 
+  if (!el.todayWeekdaySummary) return;
   if (weekdayPlan.length === 0) {
     el.todayWeekdaySummary.innerHTML = '<p class="meta" style="margin:0;">この曜日の記録はまだない。記録タブから追加できる。</p>';
     return;
   }
-
   el.todayWeekdaySummary.innerHTML = '<ul class="item-list" id="homeWeekdayList"></ul>';
   const ul = document.getElementById('homeWeekdayList');
-  weekdayPlan.forEach(entry => {
+  weekdayPlan.forEach((entry) => {
     const li = document.createElement('li');
     li.className = `item-row ${entry.done ? 'done' : ''}`;
     li.innerHTML = `
@@ -242,23 +332,25 @@ function renderHome() {
         </div>
       </div>
     `;
-    li.querySelector('.btn-x').addEventListener('click', () => toggleWeekdayDone(todayWeekday, entry.id));
+    li.querySelector('.btn-x')?.addEventListener('click', () => toggleWeekdayDone(todayWeekday, entry.id));
     ul.appendChild(li);
   });
 }
 
 function renderRecord() {
-  if (!el.recordDate.value) el.recordDate.value = getDateKey(0);
-  renderExerciseSelect();
+  if (el.recordDate && !el.recordDate.value) el.recordDate.value = getDateKey(0);
+  syncSelectedExercise();
+  if (isPickerOpen) renderExercisePicker();
   renderWeekdayLogs();
-  renderLogsInto(el.recordLogs, el.recordDate.value, { allowDelete: true });
+  renderLogsInto(el.recordLogs, el.recordDate?.value || getDateKey(0), { allowDelete: true });
 }
 
 function renderCalendar() {
+  if (!el.calGrid || !el.calTitle) return;
   el.calTitle.textContent = `${calYear}年${calMonth + 1}月`;
   el.calGrid.innerHTML = '';
 
-  ['日', '月', '火', '水', '木', '金', '土'].forEach(d => {
+  ['日', '月', '火', '水', '木', '金', '土'].forEach((d) => {
     const div = document.createElement('div');
     div.className = 'cal-dow';
     div.textContent = d;
@@ -278,7 +370,6 @@ function renderCalendar() {
     const key = `${calYear}-${String(calMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
     const hasCheck = !!state.checkIns[key];
     const logs = state.logs[key] || [];
-
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = [
@@ -286,11 +377,7 @@ function renderCalendar() {
       hasCheck ? 'has-checkin' : '',
       key === selectedDateKey ? 'selected' : ''
     ].filter(Boolean).join(' ');
-
-    btn.innerHTML = `
-      <span>${day}</span>
-      <span class="cal-mark">${logs.length > 0 ? `${logs.length}件` : ''}</span>
-    `;
+    btn.innerHTML = `<span>${day}</span><span class="cal-mark">${logs.length > 0 ? `${logs.length}件` : ''}</span>`;
     btn.addEventListener('click', () => {
       selectedDateKey = key;
       renderCalendar();
@@ -298,15 +385,17 @@ function renderCalendar() {
     el.calGrid.appendChild(btn);
   }
 
-  el.selectedDayTitle.textContent = `${selectedDateKey}`;
+  if (el.selectedDayTitle) el.selectedDayTitle.textContent = `${selectedDateKey}`;
   const check = state.checkIns[selectedDateKey];
-  el.selectedDayDetail.innerHTML = `
-    <p class="meta" style="margin:0 0 6px;">
-      チェックイン: ${check ? '済' : 'なし'}${check?.memo ? ` / ${escapeHtml(check.memo)}` : ''}
-    </p>
-    <ul class="item-list" id="calDayLogs"></ul>
-  `;
-  renderLogsInto(document.getElementById('calDayLogs'), selectedDateKey, { allowDelete: false });
+  if (el.selectedDayDetail) {
+    el.selectedDayDetail.innerHTML = `
+      <p class="meta" style="margin:0 0 6px;">
+        チェックイン: ${check ? '済' : 'なし'}${check?.memo ? ` / ${escapeHtml(check.memo)}` : ''}
+      </p>
+      <ul class="item-list" id="calDayLogs"></ul>
+    `;
+    renderLogsInto(document.getElementById('calDayLogs'), selectedDateKey, { allowDelete: false });
+  }
 }
 
 function renderAll() {
@@ -316,131 +405,132 @@ function renderAll() {
   renderCalendar();
 }
 
-function escapeHtml(str) {
-  return String(str)
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;');
+function switchTab(tab) {
+  setPickerOpen(false);
+  currentTab = tab;
+  el.navTabs.forEach((btn) => btn.classList.toggle('active', btn.dataset.tab === tab));
+  Object.entries(el.panels).forEach(([key, panel]) => {
+    if (panel) panel.classList.toggle('active', key === tab);
+  });
+  renderAll();
 }
 
-el.themeToggle.addEventListener('click', () => {
+el.themeToggle?.addEventListener('click', () => {
   state.theme = state.theme === 'dark' ? 'light' : 'dark';
   saveState(state);
   applyTheme();
 });
 
-el.navTabs.forEach(btn => {
-  btn.addEventListener('click', () => switchTab(btn.dataset.tab));
-});
+el.navTabs.forEach((btn) => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
 
-el.checkinBtn.addEventListener('click', () => {
+el.checkinBtn?.addEventListener('click', () => {
   const todayKey = getDateKey(0);
-  state.checkIns[todayKey] = {
-    checkedAt: new Date().toISOString(),
-    memo: el.checkinMemo.value.trim()
-  };
+  state.checkIns[todayKey] = { checkedAt: new Date().toISOString(), memo: el.checkinMemo?.value.trim() || '' };
   saveState(state);
   renderAll();
 });
 
-el.addExerciseBtn.addEventListener('click', () => {
-  const name = el.newExerciseInput.value.trim();
+el.exerciseTrigger?.addEventListener('click', () => setPickerOpen(!isPickerOpen));
+el.closePickerBtn?.addEventListener('click', () => setPickerOpen(false));
+el.toggleEditPickerBtn?.addEventListener('click', () => {
+  isPickerEditMode = !isPickerEditMode;
+  renderExercisePicker();
+});
+
+el.addExerciseBtn?.addEventListener('click', () => {
+  const name = el.newExerciseInput?.value.trim();
   if (!name) return;
   if (!state.exercises.includes(name)) {
     state.exercises.push(name);
+    selectedExercise = name;
     saveState(state);
   }
-  el.newExerciseInput.value = '';
-  renderExerciseSelect();
-  el.exerciseSelect.value = name;
+  if (el.newExerciseInput) el.newExerciseInput.value = '';
+  syncSelectedExercise();
+  renderExercisePicker();
 });
 
-el.recordDate.addEventListener('change', () => {
+el.recordDate?.addEventListener('change', () => {
   renderLogsInto(el.recordLogs, el.recordDate.value, { allowDelete: true });
 });
 
-el.weekdaySelect.addEventListener('change', () => {
-  renderWeekdayLogs();
-});
+el.weekdaySelect?.addEventListener('change', renderWeekdayLogs);
 
-el.addWeekdayItemBtn.addEventListener('click', () => {
-  const weekday = Number(el.weekdaySelect.value);
+el.addWeekdayItemBtn?.addEventListener('click', () => {
+  const weekday = Number(el.weekdaySelect?.value ?? getWeekdayIndex(0));
   const entry = normalizeLogEntry({
-    name: el.exerciseSelect.value,
-    reps: normalizeNullableInt(el.repsInput.value),
-    sets: normalizeNullableInt(el.setsInput.value),
-    seconds: normalizeNullableInt(el.secondsInput.value),
-    note: el.noteInput.value.trim(),
+    name: selectedExercise || '未設定種目',
+    reps: normalizeNullableInt(el.repsInput?.value),
+    sets: normalizeNullableInt(el.setsInput?.value),
+    seconds: normalizeNullableInt(el.secondsInput?.value),
+    note: el.noteInput?.value.trim() || '',
     done: false
   });
   if (!state.weekdayPlans) state.weekdayPlans = createEmptyWeekdayPlans();
   state.weekdayPlans[weekday] = [...(state.weekdayPlans[weekday] || []), entry];
-  el.repsInput.value = '';
-  el.setsInput.value = '';
-  el.secondsInput.value = '';
-  el.noteInput.value = '';
+  if (el.repsInput) el.repsInput.value = '';
+  if (el.setsInput) el.setsInput.value = '';
+  if (el.secondsInput) el.secondsInput.value = '';
+  if (el.noteInput) el.noteInput.value = '';
   saveState(state);
   renderAll();
 });
 
-el.saveWeekdayFromDateBtn.addEventListener('click', () => {
-  const dateKey = el.recordDate.value || getDateKey(0);
-  const weekday = Number(el.weekdaySelect.value);
+el.saveWeekdayFromDateBtn?.addEventListener('click', () => {
+  const dateKey = el.recordDate?.value || getDateKey(0);
+  const weekday = Number(el.weekdaySelect?.value ?? getWeekdayIndex(0));
   const source = state.logs[dateKey] || [];
   if (source.length === 0) {
     alert('選択日の記録がない。');
     return;
   }
   if (!state.weekdayPlans) state.weekdayPlans = createEmptyWeekdayPlans();
-  state.weekdayPlans[weekday] = source.map(x => cloneEntry(x, false));
+  state.weekdayPlans[weekday] = source.map((x) => cloneEntry(x, false));
   saveState(state);
   renderAll();
 });
 
-el.logForm.addEventListener('submit', (e) => {
+el.logForm?.addEventListener('submit', (e) => {
   e.preventDefault();
-  const dateKey = el.recordDate.value || getDateKey(0);
+  const dateKey = el.recordDate?.value || getDateKey(0);
   const entry = normalizeLogEntry({
-    name: el.exerciseSelect.value,
-    reps: normalizeNullableInt(el.repsInput.value),
-    sets: normalizeNullableInt(el.setsInput.value),
-    seconds: normalizeNullableInt(el.secondsInput.value),
-    note: el.noteInput.value.trim(),
+    name: selectedExercise || '未設定種目',
+    reps: normalizeNullableInt(el.repsInput?.value),
+    sets: normalizeNullableInt(el.setsInput?.value),
+    seconds: normalizeNullableInt(el.secondsInput?.value),
+    note: el.noteInput?.value.trim() || '',
     done: false
   });
-
   if (!state.logs[dateKey]) state.logs[dateKey] = [];
   state.logs[dateKey].push(entry);
-
-  el.repsInput.value = '';
-  el.setsInput.value = '';
-  el.secondsInput.value = '';
-  el.noteInput.value = '';
+  if (el.repsInput) el.repsInput.value = '';
+  if (el.setsInput) el.setsInput.value = '';
+  if (el.secondsInput) el.secondsInput.value = '';
+  if (el.noteInput) el.noteInput.value = '';
   saveState(state);
   renderAll();
 });
 
-el.prevMonthBtn.addEventListener('click', () => {
+el.prevMonthBtn?.addEventListener('click', () => {
   calMonth -= 1;
   if (calMonth < 0) { calMonth = 11; calYear -= 1; }
   renderCalendar();
 });
 
-el.nextMonthBtn.addEventListener('click', () => {
+el.nextMonthBtn?.addEventListener('click', () => {
   calMonth += 1;
   if (calMonth > 11) { calMonth = 0; calYear += 1; }
   renderCalendar();
 });
 
-el.exportBtn.addEventListener('click', () => exportStateJson(state));
-
-el.importBtn.addEventListener('click', () => {
+el.exportBtn?.addEventListener('click', () => exportStateJson(state));
+el.importBtn?.addEventListener('click', () => {
+  if (!el.importFile) return;
   el.importFile.value = '';
   el.importFile.click();
 });
 
-el.importFile.addEventListener('change', async (e) => {
+el.importFile?.addEventListener('change', async (e) => {
   const file = e.target.files?.[0];
   if (!file) return;
   try {
@@ -469,6 +559,7 @@ el.importFile.addEventListener('change', async (e) => {
       logs: normalizedLogs,
       weekdayPlans: normalizedWeekdayPlans
     };
+    syncSelectedExercise();
     saveState(state);
     renderAll();
   } catch {
@@ -476,6 +567,10 @@ el.importFile.addEventListener('change', async (e) => {
   }
 });
 
-el.recordDate.value = getDateKey(0);
-el.weekdaySelect.value = String(getWeekdayIndex(0));
-renderAll();
+try {
+  if (el.recordDate) el.recordDate.value = getDateKey(0);
+  if (el.weekdaySelect) el.weekdaySelect.value = String(getWeekdayIndex(0));
+  renderAll();
+} catch (err) {
+  showFatalError(err);
+}

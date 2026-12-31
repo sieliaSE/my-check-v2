@@ -11,11 +11,11 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="筋トレ">
-  <link rel="stylesheet" href="./styles.css?v=20261231">
+  <link rel="stylesheet" href="./styles.css?v=20261231c">
 </head>
 <body>
   <div class="container">
-    <!-- ホーム：連続ログイン＋今日の曜日の記録 -->
+    <!-- ホーム -->
     <section class="panel active" id="panel-home">
       <div class="block streak-line">
         <div>
@@ -45,36 +45,73 @@
       </div>
     </section>
 
-    <!-- 記録：日別記録＋曜日ごとの保存 -->
+    <!-- 記録（手書きメモ通りの構成） -->
     <section class="panel" id="panel-record">
-      <div class="block">
-        <div class="block-head">
-          <h2>筋トレを記録</h2>
-        </div>
-        <p class="meta" style="margin:0 0 8px;">回数・セット・秒数は 0 または空欄でも保存できます。</p>
-        <form id="logForm">
-          <div class="row" style="margin-bottom:8px;">
-            <input type="date" id="recordDate">
-            <select id="exerciseSelect" class="grow"></select>
-          </div>
-          <div class="row" style="margin-bottom:8px;">
-            <input type="number" id="repsInput" class="num-input" min="0" placeholder="回数">
-            <span class="meta">回</span>
-            <input type="number" id="setsInput" class="num-input" min="0" placeholder="セット">
-            <span class="meta">セット</span>
-            <input type="number" id="secondsInput" class="num-input" min="0" placeholder="秒">
-            <span class="meta">秒</span>
-          </div>
-          <div class="row" style="margin-bottom:10px;">
-            <input type="text" id="noteInput" class="grow" placeholder="メモ（任意）">
-            <button type="submit" class="btn btn-dark">保存</button>
-          </div>
-        </form>
+      <div class="record-frame">
+        <div class="record-card">
+          <div class="record-card-title">筋トレ記録</div>
+          <form id="logForm">
+            <div class="record-row-top">
+              <input type="date" id="recordDate" class="date-box" aria-label="日付">
+              <button type="button" id="exerciseTrigger" class="content-box" aria-haspopup="dialog" aria-expanded="false">
+                <span id="selectedExerciseText">内容</span>
+              </button>
+            </div>
 
-        <div class="row">
-          <input type="text" id="newExerciseInput" class="grow" placeholder="種目を追加">
-          <button type="button" class="btn" id="addExerciseBtn">追加</button>
+            <div class="record-row-metrics">
+              <div class="metric-cell">
+                <input type="number" id="repsInput" class="metric-box" min="0" inputmode="numeric" aria-label="回数">
+                <span class="metric-unit">回</span>
+              </div>
+              <div class="metric-cell">
+                <input type="number" id="setsInput" class="metric-box" min="0" inputmode="numeric" aria-label="セット">
+                <span class="metric-unit">セット</span>
+              </div>
+              <div class="metric-cell">
+                <input type="number" id="secondsInput" class="metric-box" min="0" inputmode="numeric" aria-label="秒">
+                <span class="metric-unit">秒</span>
+              </div>
+            </div>
+
+            <div class="record-row-memo">
+              <input type="text" id="noteInput" class="memo-box" placeholder="メモ">
+            </div>
+
+            <div class="record-row-save">
+              <button type="submit" class="save-box">保存</button>
+            </div>
+          </form>
         </div>
+
+        <!-- 下部エリア：通常は余白、内容を押すとここにピッカーが出る -->
+        <div class="record-lower-area" id="recordLowerArea">
+          <div class="picker-panel" id="exercisePickerPanel" hidden>
+            <div class="picker-toolbar">
+              <button type="button" class="picker-action-btn" id="closePickerBtn">閉じる</button>
+              <button type="button" class="picker-action-btn is-primary" id="toggleEditPickerBtn">追加 / 編集</button>
+            </div>
+
+            <div id="pickerSelectView" class="picker-scroll">
+              <ul class="picker-wheel-list" id="exercisePickerList"></ul>
+            </div>
+
+            <div id="pickerEditView" class="picker-scroll" hidden>
+              <div class="row" style="margin-bottom:8px;">
+                <input type="text" id="newExerciseInput" class="grow" placeholder="種目を追加">
+                <button type="button" class="btn btn-dark" id="addExerciseBtn">追加</button>
+              </div>
+              <ul class="item-list" id="exerciseManageList"></ul>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 選択日の記録・曜日ごとの記録（スクロールして利用） -->
+      <div class="block" style="margin-top:12px;">
+        <div class="block-head">
+          <h2>選択日の記録</h2>
+        </div>
+        <ul class="item-list" id="recordLogs"></ul>
       </div>
 
       <div class="block">
@@ -95,13 +132,6 @@
           <button type="button" class="btn btn-dark" id="addWeekdayItemBtn">フォーム内容を追加</button>
         </div>
         <ul class="item-list" id="weekdayLogs"></ul>
-      </div>
-
-      <div class="block">
-        <div class="block-head">
-          <h2>選択日の記録</h2>
-        </div>
-        <ul class="item-list" id="recordLogs"></ul>
       </div>
     </section>
 
@@ -149,7 +179,7 @@
     </section>
   </div>
 
-  <!-- 下部固定ナビゲーション -->
+  <!-- 下部固定ナビ（4タブ・選択中を丸で囲む） -->
   <nav class="bottom-nav" aria-label="メインナビゲーション">
     <button type="button" class="nav-tab active" data-tab="home">ホーム</button>
     <button type="button" class="nav-tab" data-tab="record">記録</button>
@@ -157,6 +187,6 @@
     <button type="button" class="nav-tab" data-tab="settings">設定</button>
   </nav>
 
-  <script type="module" src="./app.js?v=20261231"></script>
+  <script type="module" src="./app.js?v=20261231c"></script>
 </body>
 </html>
